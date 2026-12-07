@@ -1,6 +1,18 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const localHost=['localhost','127.0.0.1'].includes(location.hostname);
+const atlas=new Image();
+atlas.onload=()=>{
+  const canvas=$('slicepair'),ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  function renderSlice(){
+    const k=Number($('slice').value)-1;
+    ctx.drawImage(atlas,(k%5)*480,Math.floor(k/5)*240,480,240,0,0,480,240);
+    $('sliceNumber').value=(k+1)+' / 40';
+  }
+  renderSlice();$('slice').oninput=renderSlice;
+  $('sliceControl').hidden=canvas.hidden=false;$('poster').hidden=true;
+};
+atlas.src='phantom_slices.png';
 let job=sessionStorage.getItem('qsm-task'), shape=null, timer=null, uploading=false;
 const fmt=n=>n>=60?(n/60).toFixed(1)+' 分钟':n.toFixed(1)+' 秒';
 function estimate(){
