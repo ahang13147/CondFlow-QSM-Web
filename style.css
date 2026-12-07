@@ -89,6 +89,8 @@ body.connected figcaption{flex-wrap:wrap;gap:2px 8px}
 }
 
 .sign-particles {
+  --drift-x: clamp(32px, 5vw, 74px);
+  --drift-y: clamp(28px, 5vh, 56px);
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -100,7 +102,7 @@ body.connected figcaption{flex-wrap:wrap;gap:2px 8px}
 .sign-particles::after {
   content: "";
   position: absolute;
-  inset: -24px;
+  inset: calc(-1 * max(var(--drift-x), var(--drift-y)));
   background-repeat: no-repeat;
 }
 
@@ -116,7 +118,7 @@ body.connected figcaption{flex-wrap:wrap;gap:2px 8px}
     radial-gradient(circle at 89% 81%, #88ccf4 0 1px, #72b5ff44 2px, transparent 6px),
     radial-gradient(circle at 95% 29%, #85d4fa 0 1.2px, #619fff3d 2.5px, transparent 6px);
   opacity: .78;
-  animation: sign-particle-drift 19s ease-in-out infinite alternate;
+  animation: sign-particle-drift 8s -2s ease-in-out infinite alternate;
 }
 
 .sign-particles::after {
@@ -132,12 +134,12 @@ body.connected figcaption{flex-wrap:wrap;gap:2px 8px}
     radial-gradient(circle at 83% 8%, #98b2fa 0 1px, transparent 4px),
     radial-gradient(circle at 93% 55%, #8dbafb 0 1px, transparent 4px);
   opacity: .66;
-  animation: sign-particle-drift 27s -9s ease-in-out infinite alternate-reverse;
+  animation: sign-particle-drift 11s -4s ease-in-out infinite alternate-reverse;
 }
 
 @keyframes sign-particle-drift {
-  from { transform: translate(-10px, 12px); }
-  to { transform: translate(14px, -14px); }
+  from { transform: translate(calc(-1 * var(--drift-x)), var(--drift-y)); }
+  to { transform: translate(var(--drift-x), calc(-1 * var(--drift-y))); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -174,6 +176,10 @@ body.connected figcaption{flex-wrap:wrap;gap:2px 8px}
   display: grid;
   justify-items: center;
   width: min(100%, 74svh, 690px);
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .sign-figure .sign-artwork {
