@@ -72,21 +72,46 @@ $('protocolForm').onsubmit=e=>{
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='params.mat';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
   $('matmsg').textContent='已生成。本协议可供相同采集设置重复使用。';
 };
-function upload(path,file,name){
+function upload(path,file,name,chunk=null){
   return new Promise((resolve,reject)=>{
     const req=new XMLHttpRequest(),start=performance.now();
     req.open('POST',path);req.setRequestHeader('X-QSM','workstation');
+    if(chunk){
+      req.setRequestHeader('X-Chunk-Offset',String(chunk.start));
+      req.setRequestHeader('X-File-Size',String(chunk.total));
+      req.setRequestHeader('X-Chunk-Sha256',chunk.sha);
+      req.timeout=90000;
+      req.ontimeout=()=>reject(Error('此段上传超时。'));
+    }
     req.upload.onprogress=e=>{
       if(!e.lengthComputable)return;
-      const pct=Math.floor(100*e.loaded/e.total);
-      const rate=e.loaded/Math.max((performance.now()-start)/1000,.1);
-      const remaining=rate>0&&pct<100?' · 约剩 '+fmt((e.total-e.loaded)/rate):'';
+      const loaded=(chunk?.start||0)+e.loaded,total=chunk?.total||e.total;const pct=Math.floor(100*loaded/total);
+      const rate=loaded/Math.max((performance.now()-(chunk?.began||start))/1000,.1);
+      const remaining=rate>0&&pct<100?' · 约剩 '+fmt((total-loaded)/rate):'';
       info(name+' 上传 '+pct+'%'+remaining);
     };
     req.onload=()=>{try{const d=JSON.parse(req.responseText);if(req.status<200||req.status>=300)throw Error(d.error||'上传失败');resolve(d);}catch(e){reject(e);}};
     req.onerror=()=>reject(Error('上传连接中断，请重新提交。'));
     req.send(file);
   });
+}
+async function uploadFile(path,file,name){
+  const block=256*1024;
+  if(location.hostname!=='desktop-vgno2o1-1.tail9508d8.ts.net'||file.size<=block||name==='params')return upload(path,file,name);
+  const began=performance.now();
+  for(let start=0;start<file.size;start+=block){
+    const part=file.slice(start,start+block);
+    const digest=await crypto.subtle.digest('SHA-256',await part.arrayBuffer());
+    const sha=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+    for(let attempt=0;;attempt++){
+      try{await upload(path,part,name,{start,total:file.size,sha,began});break;}
+      catch(e){
+        if(attempt>=3)throw e;
+        info(name+' 网络波动，正在重传当前分段…');
+        await new Promise(r=>setTimeout(r,1000*(attempt+1)));
+      }
+    }
+  }
 }
 async function post(path,body){
   const r=await fetch(path,{method:'POST',headers:{'X-QSM':'workstation'},body});
@@ -96,7 +121,7 @@ function info(msg){$('result').hidden=false;$('progress').textContent=msg;}
 async function poll(){
   clearTimeout(timer);if(!job)return;
   try{
-    const r=await fetch('/api/'+job+'/status',{cache:'no-store'});if(r.status===404){throw Error('任务已过期或已删除。');}
+    const r=await fetch('/api/'+job+'/status',{cache:'no-store'});if(r.status===404){info('任务已过期或已删除。');$('go').disabled=false;$('clear').hidden=true;return;}
     if(!r.ok)throw Error('暂时无法读取任务。');
     const d=await r.json();info(d.error||d.stage);
     if(d.done||d.error){$('go').disabled=false;$('clear').hidden=false;
@@ -104,7 +129,7 @@ async function poll(){
         $('elapsed').textContent='预处理 '+fmt(d.pre)+' · 反演进程（含加载和写盘） '+fmt(d.inversion)+' · 完整处理 '+fmt(d.total);}
       return;
     }
-  }catch(e){info(e.message);$('go').disabled=false;$('clear').hidden=false;return;}
+  }catch(e){info('暂时连不上工作站，正在重新查询已提交的任务…');timer=setTimeout(poll,5000);return;}
   timer=setTimeout(poll,2000);
 }
 $('study').onsubmit=async e=>{
@@ -118,7 +143,7 @@ $('study').onsubmit=async e=>{
     for(const [i,key] of ['mag','ph','params'].entries()){
       info('正在传输 '+key+' 到工作站…');
       const ext=key==='params'?'.mat':files[i].name.toLowerCase().endsWith('.gz')?'.nii.gz':'.nii';
-      await upload('/api/'+job+'/'+key+ext,files[i],key);
+      await uploadFile('/api/'+job+'/'+key+ext,files[i],key);
     }
     await post('/api/'+job+'/run',JSON.stringify({model:document.querySelector('[name=model]:checked').value}));
     sessionStorage.setItem('qsm-task',job);refreshHistory().catch(()=>{});await poll();
