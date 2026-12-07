@@ -119,17 +119,17 @@ async function post(path,body){
 }
 function info(msg){$('result').hidden=false;$('progress').textContent=msg;}
 async function poll(){
-  clearTimeout(timer);if(!job)return;
+  clearTimeout(timer);const requested=job;if(!requested)return;
   try{
-    const r=await fetch('/api/'+job+'/status',{cache:'no-store'});if(r.status===404){info('任务已过期或已删除。');$('go').disabled=false;$('clear').hidden=true;return;}
+    const r=await fetch('/api/'+requested+'/status',{cache:'no-store'});if(job!==requested)return;if(r.status===404){info('任务已过期或已删除。');$('go').disabled=false;$('clear').hidden=true;return;}
     if(!r.ok)throw Error('暂时无法读取任务。');
-    const d=await r.json();info(d.error||d.stage);
+    const d=await r.json();if(job!==requested)return;info(d.error||d.stage);
     if(d.done||d.error){$('go').disabled=false;$('clear').hidden=false;
       if(d.done){$('download').href='/api/'+job+'/qsm.nii';$('download').hidden=false;
         $('elapsed').textContent='预处理 '+fmt(d.pre)+' · 反演进程（含加载和写盘） '+fmt(d.inversion)+' · 完整处理 '+fmt(d.total);}
       return;
     }
-  }catch(e){info('暂时连不上工作站，正在重新查询已提交的任务…');timer=setTimeout(poll,5000);return;}
+  }catch(e){if(job!==requested)return;info('暂时连不上工作站，正在重新查询已提交的任务…');timer=setTimeout(poll,5000);return;}
   timer=setTimeout(poll,2000);
 }
 $('study').onsubmit=async e=>{
@@ -162,7 +162,7 @@ async function refreshHistory(){
   select.replaceChildren();
   for(const [i,token] of data.jobs.entries()){
     const opt=document.createElement('option');opt.value=token;
-    opt.textContent=(i===0?'最近一次':'较早任务')+' · '+token.slice(-8);select.append(opt);
+    const stamp=data.dates?.[token];opt.textContent=(stamp?new Date(stamp*1000).toLocaleString('zh-CN'):(i===0?'最近一次':'较早任务'))+' · '+token.slice(-8);select.append(opt);
   }
   $('history').hidden=!data.jobs.length;
 }
