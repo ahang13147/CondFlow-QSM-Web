@@ -498,6 +498,7 @@ function activate(next){
   if(!Object.hasOwn(paneNames,next))next='compose';
   if(next==='task'&&!job)next='library';
   pane=next;document.body.dataset.pane=next;$('paneTitle').textContent=$('breadName').textContent=paneNames[next];
+  $('guideManual').hidden=next!=='guide';
   $('taskDetail').hidden=next!=='task';$('resultsBox').hidden=next!=='library';$('workspace').hidden=next!=='compose';
   for(const btn of $('deskRail').querySelectorAll('[data-pane]')){
     if(btn.dataset.pane===(next==='task'?'library':next))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
@@ -510,7 +511,36 @@ function navigate(next){
   window.scrollTo({top:0,behavior:'instant'});
 }
 for(const btn of document.querySelectorAll('[data-pane]'))btn.onclick=()=>navigate(btn.dataset.pane);
-window.addEventListener('hashchange',()=>{if(document.body.classList.contains('connected')&&Object.hasOwn(paneNames,location.hash.slice(1)))activate(location.hash.slice(1));});
+function openLocation(){
+  const anchor=location.hash.slice(1);
+  const target=$(anchor);
+  const guide=$('guideManual');
+  const section=target?.closest('.guide-section');
+  if(section&&guide.contains(section)){
+    activate('guide');
+    markGuideSection(section.id);
+    target.scrollIntoView({block:'start'});
+  }else if(anchor==='editor'){
+    activate('compose');
+    target.open=true;
+    target.scrollIntoView({block:'start'});
+  }else if(Object.hasOwn(paneNames,anchor)||!anchor||anchor==='workspace'){
+    activate(anchor);
+    if(anchor==='guide'){
+      markGuideSection('guide-quick');
+      window.scrollTo({top:0,behavior:'instant'});
+    }
+  }
+}
+function markGuideSection(id){
+  for(const link of $('guideManual').querySelectorAll('.guide-toc a')){
+    if(link.hash==='#'+id)link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange',()=>{
+  if(document.body.classList.contains('connected'))openLocation();
+});
 $('returnBox').onclick=()=>navigate('library');
 $('toLibrary').onclick=()=>navigate('library');
 function showArchiveError(){$('archiveStatus').textContent='暂时无法读取任务记录，请点击刷新。';}
@@ -635,7 +665,9 @@ async function connect(){
   if(!online)$('identityLabel').textContent='单用户模式';
   $('identityName').textContent=account||'本机工作站';$('avatar').textContent=(account||'本').slice(0,1).toUpperCase();
   $('deskRail').hidden=$('deskHead').hidden=false;
-  activate(location.hash.slice(1));
+  document.querySelectorAll('[data-guide-workspace]').forEach(link=>{link.hidden=false;});
+  activate('compose');
+  openLocation();
   refreshHistory().then(()=>{if(job){const r=records.find(r=>r.id===job);if(r){if(location.hash==='#task')showDetail(r);else $('activeTitle').textContent=r.title;poll();}else{job=null;sessionStorage.removeItem('qsm-task');}}}).catch(showArchiveError);
   setInterval(()=>{if(document.visibilityState==='visible'&&pane==='library')refreshHistory().catch(showArchiveError);},15000);
 }
