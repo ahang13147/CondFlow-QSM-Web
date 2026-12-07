@@ -1,0 +1,8 @@
+CondFlow: synthetic field-only format example
+01 00 00: nr_echoes          : 4
+01 00 00: output_resolutions : 320 320 60 1
+01 00 00: voxel_sizes        : 0.9375 0.9375 2.5159
+01 01 00: echo_times         : 1.2009
+01 02 00: echo_times         : 2.9729
+01 03 00: echo_times         : 4.7449
+01 04 00: echo_times         : 6.5169

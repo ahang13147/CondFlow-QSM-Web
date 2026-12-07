@@ -5,22 +5,35 @@
 <section class="hero"><div><div class="eyebrow">ABDOMINAL MRI</div><h1>腹部磁化率重建</h1><p class="intro">用多回波幅度图和相位图重建全腹部 QSM。选择模型后，即可获得原始图像空间下的磁化率图。</p><a class="primary" id="entry" href="https://desktop-vgno2o1-1.tail9508d8.ts.net/">进入在线工作站 <span>↗</span></a><p class="sub" id="entryHelp">网上提交重建请使用课题组分配的个人账号。已部署本机版的电脑也可使用 <a href="http://127.0.0.1:8765/">本机入口</a>。</p></div>
 <figure><div class="plate"><canvas id="slicepair" width="480" height="240" hidden aria-label="数字体模同层同窗，左侧教师，右侧蒸馏"></canvas><img id="poster" src="phantom.png" alt="同一仿真腹部的教师和学生 QSM，同层同窗"><div class="plateNames"><span>D48 教师</span><span>R1 蒸馏</span></div></div><label id="sliceControl" hidden>体模切片 <input type="range" id="slice" min="1" max="40" value="21" aria-label="切换两模型共同显示的切片"><output id="sliceNumber">21 / 40</output></label><figcaption>数字体模 · 同层同窗 −0.30 至 +0.50 ppm <a href="#demo">示例下载 ↓</a></figcaption></figure></section>
 <section class="card" id="workspace" hidden><div class="heading"><h2>新建重建任务</h2><span class="local">工作站已连接</span></div><div id="history" hidden><label>我的近期任务 <select id="pastJobs"></select></label> <button type="button" class="secondary" id="reopen">查看任务</button></div><form id="study">
-<div class="inputs"><label>幅度图 <small>mag.nii / .nii.gz</small><input type="file" id="mag" accept=".nii,.gz" required></label><label>相位图 <small>ph.nii / .nii.gz</small><input type="file" id="ph" accept=".nii,.gz" required></label><label>扫描参数 <small>params.mat</small><input type="file" id="params" accept=".mat" required></label></div>
-<p id="geometry" class="sub" aria-live="polite">每份图像应包含同一次扫描的全部回波。</p>
+<div class="inputs"><label>幅度图 <small>mag.nii / .nii.gz</small><input type="file" id="mag" accept=".nii,.gz" required></label><label>相位图 <small>ph.nii / .nii.gz</small><input type="file" id="ph" accept=".nii,.gz" required></label><label>扫描参数 <small>参数 MAT 或 Philips SIN</small><input type="file" id="params" accept=".mat,.sin" required></label></div>
+<p id="protocolInfo" class="sub" aria-live="polite"></p><a href="#editor" id="editSource">查看或补全参数</a><p id="geometry" class="sub" aria-live="polite">每份图像应包含同一次扫描的全部回波。</p>
 <fieldset><legend>反演模型</legend><div class="models"><label><input type="radio" name="model" value="current" checked><span><b>R1 蒸馏模型</b><small>快速重建，单步预测后做一次残差修正。</small></span></label><label><input type="radio" name="model" value="teacher"><span><b>D48 教师模型</b><small>多步流匹配，融合四个错位网格。</small></span></label></div></fieldset>
 <button class="primary" id="go">开始重建 <span>→</span></button></form>
 <div id="result" role="status" hidden><strong id="progress"></strong><div id="elapsed"></div><a id="download" class="primary" hidden download="qsm.nii">下载 qsm.nii ↓</a> <button type="button" class="secondary" id="clear" hidden>删除此任务</button></div></section>
-<div class="columns"><section class="card" id="protocol"><div class="eyebrow">ACQUISITION</div><h2>准备三份文件</h2><dl><dt>mag.nii</dt><dd>同一次轴位腹部扫描的多回波幅度图，第四维为按 TE 递增的回波。</dd><dt>ph.nii</dt><dd>与幅度图同网格的包裹相位，单位为弧度或度。扫描仪存储的整数相位需先转换。</dd><dt>params.mat</dt><dd>保存 TE、毫米分辨率、主磁场方向、场强或中心频率，以及相位和抑脂约定。T1 可保留，当前模型不读取。</dd></dl>
-<details id="editor"><summary>填写本次采集参数，生成 params.mat</summary><form id="protocolForm"><p class="sub">从扫描协议或已校准的导出记录填写。若使用本机工作站，可先选择幅度图自动读取分辨率。</p>
+<div class="columns"><section class="card" id="protocol"><div class="eyebrow">ACQUISITION</div><h2>准备三份文件</h2><dl><dt>mag.nii</dt><dd>同一次轴位腹部扫描的多回波幅度图，第四维为按 TE 递增的回波。</dd><dt>ph.nii</dt><dd>与幅度图同网格的包裹相位，单位为弧度或度。扫描仪存储的整数相位需先转换。</dd><dt>参数 MAT 或 Philips SIN</dt><dd>保存 TE、毫米分辨率、主磁场方向、场强或中心频率，以及相位和抑脂约定。T1 可保留，当前模型不读取。</dd></dl>
+<details id="editor"><summary>导入医院参数，或填写本次采集参数</summary><label>读取 .mat / .sin <input type="file" id="protocolSource" accept=".mat,.sin"></label><p class="sub" id="sourceStatus" role="status"></p><form id="protocolForm"><p class="sub">从扫描协议或已校准的导出记录填写。若使用本机工作站，可先选择幅度图自动读取分辨率。</p>
 <label>回波时间 TE（ms，按顺序）<input name="te" placeholder="例：2, 5, 8, 11" required></label>
 <label>体素尺寸（mm，按原始 NIfTI 的 i, j, k 轴）<input name="spacing" placeholder="例：1.5, 1.5, 2.5" required></label>
 <label>主磁场单位方向 zprjs（原始体素轴）<input name="b0" placeholder="例：0, 0, 1；斜切或翻转时按实际方向" required></label>
-<label>频率参数<select name="freqtype"><option value="center_frequency_Hz">扫描仪中心频率（Hz）</option><option value="B0_T">主磁场强度（T）</option></select><input type="number" name="freq" step="any" min="0.01" required></label>
+<button class="secondary" type="button" id="directionFromHeader">确认 B0 沿头脚轴，用幅度图方向填入</button><label>频率参数<select name="freqtype"><option value="center_frequency_Hz">扫描仪中心频率（Hz）</option><option value="B0_T">主磁场强度（T）</option></select><input type="number" name="freq" step="any" min="0.01" required></label>
 <label>相位单位<select name="unit" required><option value="">请选择</option><option value="rad">弧度（−π 至 π）</option><option value="deg">度（−180 至 180）</option></select></label>
 <label>相位符号<select name="sign" required><option value="">请选择已校准约定</option><option value="1">+1，正频移相位随 TE 增加</option><option value="-1">−1，正频移相位随 TE 减小</option></select></label>
 <label>采集方式<select name="fat" required><option value="">请选择</option><option value="0">非抑脂，多回波水脂采集</option><option value="1">已抑脂，单水信号模型</option></select></label><button class="secondary">下载本次 params.mat ↓</button><span id="matmsg" role="status"></span></form></details>
-<a class="textLink" href="params_example.mat" download>查看 MAT 字段示例 ↓</a></section>
+<details><summary>参数文件实际长什么样？</summary>
+<p>医院 MATLAB 示例（TE 单位为秒，体素单位为 mm）</p><pre>B0 = 3
+TE = [0.0012, 0.0030, 0.0048, 0.0066]
+vox = [0.9375, 0.9375, 2.5159]
+z_prjs = [0, 0, 1]</pre>
+<p>Philips SIN 示例（TE 单位为 ms），每个回波对应一行。</p><pre>01 00 00: nr_echoes   : 4
+01 00 00: voxel_sizes : 0.9375 0.9375 2.5159
+01 01 00: echo_times  : 1.2009
+01 02 00: echo_times  : 2.9729
+01 03 00: echo_times  : 4.7449
+01 04 00: echo_times  : 6.5169</pre>
+<p class="sub">示例用于说明格式。工作站从自己的文件读入已知字段，提交前补齐空项；SIN 与 NIfTI 应来自同一次扫描。实际扫描中的斜切和翻转会改变方向向量。</p>
+<a class="textLink" href="hospital_example.mat" download>医院四字段 MAT 示例 ↓</a> · <a class="textLink" href="philips_example.sin" download>精简 SIN 示例 ↓</a> · <a class="textLink" href="params_example.mat" download>工作站完整 MAT 示例 ↓</a></details></section>
 <section class="card" id="timing"><div class="eyebrow">RUNTIME</div><h2>需要多长时间？</h2><p>在线工作站实测：单张 RTX 5090 处理一例 240 × 240 × 40、六回波腹部数据，R1 全流程用时 5 分 25 秒，D48 用时 6 分 22 秒。计时从服务器开始处理到生成 qsm.nii，公网传输与排队另计。</p><p>同一台双 RTX A6000 上的历史反演实测。选择更细的分辨率时，若视野固定，矩阵通常也会增大。</p>
 <table><thead><tr><th>矩阵 / 体素尺寸（mm）</th><th>R1</th><th>D48</th></tr></thead><tbody><tr><td>240 × 240 × 40<small>1.458 × 1.458 × 2.50</small></td><td>1.62 秒</td><td>1 分 26 秒</td></tr><tr><td>480 × 480 × 40<small>0.729 × 0.729 × 2.50</small></td><td>6.26 秒</td><td>5 分 11 秒</td></tr></tbody></table><p class="sub">从已经准备好的局部场开始计时。完整任务还包括自动分割、场图拟合、背景场去除、模型加载及写盘。工作站按实际硬件单独记录总耗时。</p><p class="sub">本机单张 RTX 4070 Ti SUPER，从三份输入到完整 QSM，一份 240 × 240 × 40 的六回波非抑脂数据，R1 用时 3 分 24 秒，D48 用时 6 分 28 秒。各运行一次，含预处理、加载与写盘，传输与排队另计。</p><details><summary>查看多回波场图处理耗时</summary><p class="sub">历史全腹部队列中，仅场图初始化、拟合与背景场去除，240 × 240 × 40 的中位数为 4.3 分钟（36 例，中间 50% 为 3.5–6.1 分钟）；480 × 480 × 40 为 15.7 分钟（13 例，14.6–17.6 分钟）。分割、模型反演另计。不同扫描协议和硬件会改变整例耗时。</p></details></section></div>
-<section class="card demo" id="demo"><div><h2>先看一份结果</h2><p>下载同一数字体模的三维结果，在 ITK-SNAP 中打开并使用相同窗宽比较。单位为 ppm。</p></div><div><a class="secondary" href="student_demo.nii.gz" download>R1 示例 ↓</a> <a class="secondary" href="teacher_demo.nii.gz" download>D48 示例 ↓</a></div></section></main>
+<section class="card" id="inputExample"><h2>可直接重建的输入示例</h2><p>同一套四回波腹部数字体模，192 × 192 × 80，2 mm 各向同性。下载三份文件，在工作站中按顺序选择即可。示例基于项目的 QSMPhantom 腹部模板，新生成了磁化率分布与回波。</p>
+<p><a class="secondary" data-input="mag.nii.gz" href="https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/mag.nii.gz">幅度 mag.nii.gz ↓</a> <a class="secondary" data-input="phase.nii.gz" href="https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/phase.nii.gz">相位 phase.nii.gz ↓</a> <a class="secondary" data-input="params.mat" href="https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/params.mat">配套 params.mat ↓</a></p><small>在线下载使用工作站账号。此参数文件仅匹配这份体模。</small></section><section class="card demo" id="demo"><div><h2>先看一份结果</h2><p>下载同一数字体模的三维结果，在 ITK-SNAP 中打开并使用相同窗宽比较。单位为 ppm。</p></div><div><a class="secondary" href="student_demo.nii.gz" download>R1 示例 ↓</a> <a class="secondary" href="teacher_demo.nii.gz" download>D48 示例 ↓</a></div></section></main>
 <footer><div class="wrap">CondFlow QSM <span>科研用途 · 患者影像仅在选定的工作站处理。公开页面提供说明与仿真示例。</span></div></footer></body></html>

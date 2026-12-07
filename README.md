@@ -13,7 +13,9 @@
 
 ## 采集参数
 
-页面中的「填写本次采集参数」可直接生成 MATLAB 兼容的 `params.mat`，相同协议可以复用。参数以顶层变量存储。支持 MATLAB v4 或 v5 家族（包括 v7 的非 HDF5 格式）。[示例文件](params_example.mat)仅演示字段，请填写实际扫描参数。
+工作站的第三个文件框支持 MATLAB 参数 MAT（v4、v5 家族及 v7.3 中的小型数值字段）和 Philips SIN。常见医院四字段格式为 B0（T）、TE（本项目记录中为秒）、vox（mm）和 z_prjs（原始体素轴）。SIN 会读出每个 echo_times、voxel_sizes 和 output_resolutions。页面展示读到的参数，确认相位单位、符号及抑脂状态后即可使用。本机与在线工作站均可生成标准 params.mat。相位和幅度图的第四维需与 TE 对齐；同目录存放的其他采集不能混用。
+
+[四字段 MAT 示例](hospital_example.mat) · [精简的四回波 SIN 示例](philips_example.sin) · [完整工作站 MAT 示例](params_example.mat)。以上下载只用于说明格式。在线工作站的「可直接重建的输入示例」另提供已通过完整流程的数字体模。
 
 | 字段 | 约定 |
 |---|---|
