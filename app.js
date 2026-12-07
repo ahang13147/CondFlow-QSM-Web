@@ -511,15 +511,21 @@ function navigate(next){
   window.scrollTo({top:0,behavior:'instant'});
 }
 for(const btn of document.querySelectorAll('[data-pane]'))btn.onclick=()=>navigate(btn.dataset.pane);
+const guide = $('guideManual');
+const guideSections = [...guide.querySelectorAll('.guide-section')];
+const guideLinks = [...guide.querySelectorAll('.guide-toc a')];
+let guideScrollFrame = 0;
+let anchorScrollY = null;
+
 function openLocation(){
   const anchor=location.hash.slice(1);
   const target=$(anchor);
-  const guide=$('guideManual');
   const section=target?.closest('.guide-section');
   if(section&&guide.contains(section)){
     activate('guide');
+    target.scrollIntoView({block:'start',behavior:'instant'});
+    anchorScrollY=window.scrollY;
     markGuideSection(section.id);
-    target.scrollIntoView({block:'start'});
   }else if(anchor==='editor'){
     activate('compose');
     target.open=true;
@@ -529,14 +535,45 @@ function openLocation(){
     if(anchor==='guide'){
       markGuideSection('guide-quick');
       window.scrollTo({top:0,behavior:'instant'});
+      anchorScrollY=window.scrollY;
     }
   }
 }
 function markGuideSection(id){
-  for(const link of $('guideManual').querySelectorAll('.guide-toc a')){
+  for(const link of guideLinks){
     if(link.hash==='#'+id)link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
   }
+}
+function updateGuidePosition(){
+  if(pane!=='guide'||guideScrollFrame)return;
+  guideScrollFrame=requestAnimationFrame(()=>{
+    guideScrollFrame=0;
+    if(pane!=='guide'||window.scrollY===anchorScrollY)return;
+    anchorScrollY=null;
+    const readingLine=Math.min(144,window.innerHeight*.23);
+    const atEnd=window.scrollY>0&&Math.ceil(window.scrollY+window.innerHeight)>=document.scrollingElement.scrollHeight-2;
+    let section=guideSections[0];
+    if(atEnd)section=guideSections.at(-1);
+    else{
+      for(const candidate of guideSections){
+        if(candidate.getBoundingClientRect().top>readingLine)break;
+        section=candidate;
+      }
+    }
+    markGuideSection(section.id);
+  });
+}
+window.addEventListener('scroll',updateGuidePosition,{passive:true});
+window.addEventListener('resize',updateGuidePosition);
+for(const link of guideLinks){
+  link.addEventListener('click',event=>{
+    if(pane==='guide'&&link.hash===location.hash){
+      event.preventDefault();
+      openLocation();
+      $(link.hash.slice(1)).focus({preventScroll:true});
+    }
+  });
 }
 window.addEventListener('hashchange',()=>{
   if(document.body.classList.contains('connected'))openLocation();
@@ -565,7 +602,7 @@ function renderRows(){
     main.append(el('h3','',r.title));meta.textContent=[when,r.model==='teacher'?'D48 教师':r.model==='current'?'R1 蒸馏':null,r.total!=null?'用时 '+fmt(r.total):null].filter(Boolean).join('　');main.append(meta);
     const status=el('span','record-state '+r.status,states[r.status]||r.status);
     const data=el('div','record-files');data.append(status);
-    if(r.ready)data.append(el('small','',r.saved?'保留至删除':'临时文件 · 约 24 小时'));
+    if(r.ready)data.append(el('small','',r.saved?'QSM 已长期保存':'临时文件 · 约 24 小时'));
     if(r.stage&&['running','error'].includes(r.status))data.append(el('small','',r.stage));
     const actions=el('div','record-actions');
     if(r.ready){const a=el('a','record-download','下载 QSM');a.href='/api/'+r.id+'/qsm.nii';a.download='qsm.nii';actions.append(a);}
@@ -609,7 +646,7 @@ function showDetail(row){
   $('activeTitle').textContent=row.title;
   $('detailModel').textContent=row.model==='teacher'?'D48 教师':row.model==='current'?'R1 蒸馏':'历史任务未记录';
   $('detailDate').textContent=row.created?new Date(row.created*1000).toLocaleString('zh-CN',{hour12:false}):'—';
-  $('detailKeep').textContent=row.keep?'最终 QSM 保留至删除':'影像约 24 小时';
+  $('detailKeep').textContent=row.keep?'最终 QSM 长期保存，删除任务时移除':'结果文件约 24 小时后清理';
   $('detailMount').append($('result'));$('result').hidden=false;navigate('task');
 }
 function openRecord(row){
@@ -636,22 +673,51 @@ function taskStep(msg){
   [...$('taskTrack').children].forEach((li,i)=>li.className=i===step?'now':i<step?'passed':'');
 }
 
+const statusBadge=document.querySelector('#deskHead .systemState');
+const heartbeatMs=30000;
+let healthCheck=null;
+
+function setConnectionStatus(state){
+  const labels={
+    checking:'正在检查工作站连接',
+    online:'工作站已连接',
+    offline:'暂时无法连接工作站',
+  };
+  if(statusBadge.dataset.state===state)return;
+  statusBadge.dataset.state=state;
+  statusBadge.textContent=labels[state];
+}
+
+async function readHealth(){
+  const response=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  if(response.status===401&&online){goToLogin();return null;}
+  if(!response.ok)return null;
+  const service=await response.json();
+  return service.ready===true?service:null;
+}
+function checkConnection(){
+  if(healthCheck)return healthCheck;
+  healthCheck=readHealth().catch(()=>null).then(service=>{
+    setConnectionStatus(service?'online':'offline');
+    return service;
+  }).finally(()=>{healthCheck=null;});
+  return healthCheck;
+}
+
 if(location.hash==='#editor')$('editor').open=true;
 async function connect(){
   if(location.hostname.endsWith('github.io')||location.protocol==='file:')return;
-  let service;
-  try{
-    const response=await fetch('/api/health',{cache:'no-store'});
-    if(response.status===401&&online){goToLogin();return;}
-    service=await response.json();
-    if(!service.ready)return;
-    if(online){
-      const response=await fetch('/api/account',{cache:'no-store'});
+  const checking=checkConnection();
+  if(online){
+    try{
+      const response=await fetch('/api/account',{cache:'no-store',signal:AbortSignal.timeout(6000)});
       if(response.status===401){goToLogin();return;}
       if(!response.ok)return;
       account=(await response.json()).username;
-    }
-  }catch{return;}
+    }catch{return;}
+  }
+  const service=online?{protocolImport:true}:await checking;
+  if(!service)return;
   if(!['127.0.0.1','localhost'].includes(location.hostname)||service.protocolImport)document.querySelectorAll('[data-input]').forEach(a=>{a.href='/example-input/'+a.dataset.input;});
   if(['127.0.0.1','localhost'].includes(location.hostname)&&!service.protocolImport){for(const a of document.querySelectorAll('a[href="hospital_example.mat"],a[href="philips_example.sin"]'))a.href='https://ahang13147.github.io/CondFlow-QSM-Web/'+a.getAttribute('href');}
   $('workspace').hidden=false;$('entry').href='#workspace';$('entry').textContent='选择影像文件 ↓';
@@ -660,6 +726,7 @@ async function connect(){
   $('scanHolder').append(document.querySelector('.hero figure'));
   if(online){
     $('exitForm').hidden=$('keepRow').hidden=false;
+    $('keepHint')?.removeAttribute('hidden');
     $('exitForm').addEventListener('submit',clearSessionView);
   }
   if(!online)$('identityLabel').textContent='单用户模式';
@@ -670,5 +737,11 @@ async function connect(){
   openLocation();
   refreshHistory().then(()=>{if(job){const r=records.find(r=>r.id===job);if(r){if(location.hash==='#task')showDetail(r);else $('activeTitle').textContent=r.title;poll();}else{job=null;sessionStorage.removeItem('qsm-task');}}}).catch(showArchiveError);
   setInterval(()=>{if(document.visibilityState==='visible'&&pane==='library')refreshHistory().catch(showArchiveError);},15000);
+  setInterval(checkConnection,heartbeatMs);
+  window.addEventListener('online',checkConnection);
+  if(online)window.addEventListener('offline',()=>setConnectionStatus('offline'));
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible')checkConnection();
+  });
 }
 connect();

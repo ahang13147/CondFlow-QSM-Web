@@ -98,6 +98,13 @@ body.connected{background:#f2f3f7;color:#202638;--line:#d7d9e3;--blue:#4c4293;--
 #exitForm{margin-left:auto}#exitForm button{background:transparent;border:0;color:#d9daef;font-size:.82rem;white-space:nowrap}
 #deskHead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 27px}.bread{font-size:.83rem;color:#686e80;margin-bottom:9px}.bread span:first-child{padding:0 5px;color:#8c91a0}
 #paneTitle{font-size:clamp(1.9rem,3vw,3rem);letter-spacing:-.055em;font-weight:650}.systemState{display:flex;align-items:center;gap:7px;color:#3b665d;font-size:.85rem}.systemState::before{content:"";width:8px;height:8px;border-radius:50%;background:#4e8b78}
+.systemState::before{flex:none}
+.systemState[data-state="checking"]{color:#646b7f}
+.systemState[data-state="checking"]::before{background:#8992a7}
+.systemState[data-state="offline"]{color:#9b4033}
+.systemState[data-state="offline"]::before{background:#ba5648}
+#keepHint{max-width:58ch;margin:6px 0;color:#404b64}
+#expiryHint{max-width:58ch}
 .connected #workspace{padding:0;margin:0;background:transparent;color:#242a3c;border:0}.desk-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(245px,.85fr);gap:22px;align-items:start}
 .upload-sheet,#resultsBox{background:#fff;border:1px solid #d9dbe5;border-radius:10px}.upload-sheet{padding:clamp(16px,2.1vw,32px);min-width:0}.sheet-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:20px}.sheet-top h2{margin:0;font-size:1.24rem}.sheet-top>span{font-size:.77rem;color:#72778b}
 .task-name{display:flex;gap:6px;align-items:baseline;font-weight:600;font-size:.92rem}.task-name small{font-size:.76rem}.connected #workspace small,.connected #workspace .sub,.connected #workspace .inputHint,.connected #elapsed{color:#606a7b}
@@ -452,9 +459,16 @@ body.connected{background:#f2f3f7;color:#202638;--line:#d7d9e3;--blue:#4c4293;--
   }
 
   #guideManual .guide-toc {
-    position: static;
+    top: 0;
+    z-index: 1;
     flex-direction: row;
     flex-wrap: wrap;
+    padding-block: 7px;
+    background: #f2f3f7;
+  }
+
+  #guideManual .guide-section {
+    scroll-margin-top: 110px;
   }
 
   #guideManual .guide-toc p {

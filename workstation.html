@@ -4,7 +4,7 @@
 <aside id="deskRail" hidden><a class="rail-brand" href="#compose"><span class="film-mark" aria-hidden="true"></span><span>CondFlow <b>QSM</b></span></a>
 <nav aria-label="工作台导航"><button type="button" data-pane="compose" aria-current="page"><i aria-hidden="true">＋</i>新建重建</button><button type="button" data-pane="library"><i aria-hidden="true">▤</i>我的结果箱</button><button type="button" data-pane="guide"><i aria-hidden="true">≡</i>使用手册</button></nav>
 <div class="rail-account"><span class="avatar" id="avatar" aria-hidden="true"></span><div><small id="identityLabel">当前账号</small><strong id="identityName"></strong></div><form id="exitForm" action="/logout" method="post" hidden><button title="退出登录">退出</button></form></div></aside>
-<main class="wrap" id="top"><div id="deskHead" hidden><div><p class="bread">研究工作台 <span>/</span> <span id="breadName">新建重建</span></p><h1 id="paneTitle">新建重建</h1></div><span class="systemState">工作站已连接</span></div>
+<main class="wrap" id="top"><div id="deskHead" hidden><div><p class="bread">研究工作台 <span>/</span> <span id="breadName">新建重建</span></p><h1 id="paneTitle">新建重建</h1></div><span class="systemState" role="status" data-state="checking" title="每 30 秒检查一次连接">正在检查工作站连接</span></div>
 <section id="taskDetail" hidden><div class="detail-top"><h2>重建任务</h2><button class="secondary" type="button" id="returnBox">返回结果箱</button></div><div id="detailMount"></div><dl id="taskFacts"><div><dt>反演模型</dt><dd id="detailModel"></dd></div><div><dt>提交时间</dt><dd id="detailDate"></dd></div><div><dt>结果保留</dt><dd id="detailKeep"></dd></div></dl></section>
 <section id="resultsBox" hidden aria-label="我的结果箱"><div class="archive-tools"><div role="group" aria-label="筛选任务"><button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="active">处理中</button><button type="button" data-filter="done">已完成</button></div><button type="button" class="refresh" id="refreshBox">刷新</button></div>
 <p id="archiveStatus" role="status"></p><div id="archiveRows"></div><button type="button" class="secondary" id="moreRows" hidden>显示更多任务</button></section>
@@ -14,7 +14,9 @@
 <label class="task-name" for="caseTitle">任务名称 <small>选填，建议使用研究编号</small></label><input id="caseTitle" maxlength="80" placeholder="例如　腹部体模复测"><p class="inputHint">按用途选择文件，可直接使用医院导出的原文件名。</p><div class="inputs"><label>幅度图 <small>任意名称 · .nii 或 .nii.gz</small><input type="file" id="mag" accept=".nii,.nii.gz,.gz" required><span class="pickLine"><span class="pickAction">选择文件</span><span class="pickedName" aria-live="polite">或拖入此处</span></span></label><label>相位图 <small>任意名称 · .nii 或 .nii.gz</small><input type="file" id="ph" accept=".nii,.nii.gz,.gz" required><span class="pickLine"><span class="pickAction">选择文件</span><span class="pickedName" aria-live="polite">或拖入此处</span></span></label><label>扫描参数 <small>任意名称 · .mat 或 Philips .sin</small><input type="file" id="params" accept=".mat,.sin" required><span class="pickLine"><span class="pickAction">选择文件</span><span class="pickedName" aria-live="polite">或拖入此处</span></span></label></div>
 <p id="protocolInfo" class="sub" aria-live="polite"></p><a href="#editor" id="editSource">查看或补全参数</a><p id="geometry" class="sub" aria-live="polite">每份图像应包含同一次扫描的全部回波。</p>
 <fieldset><legend>反演模型</legend><div class="models"><label><input type="radio" name="model" value="current" checked><span><b>R1 蒸馏模型</b><small>快速重建，单步预测后做一次残差修正。</small></span></label><label><input type="radio" name="model" value="teacher"><span><b>D48 教师模型</b><small>多步流匹配，融合四个错位网格。</small></span></label></div></fieldset>
-<label id="keepRow" hidden><input type="checkbox" id="keepResult">保留本次 QSM 至我手动删除</label><p class="sub" id="expiryHint">默认在任务结束约 24 小时后清理影像。</p><button class="primary" id="go">开始重建</button></form>
+<label id="keepRow" hidden><input type="checkbox" id="keepResult" aria-describedby="keepHint expiryHint">在结果箱长期保存最终 QSM 文件</label>
+<p class="sub" id="keepHint" hidden>勾选后，以后可以登录「我的结果箱」下载 <code>qsm.nii</code>。删除这条任务会一并删除该文件。未勾选时，结果文件会在任务结束约 24 小时后自动清理。</p>
+<p class="sub" id="expiryHint">任务结束约 24 小时后，上传的影像和中间文件会自动清理。</p><button class="primary" id="go">开始重建</button></form>
 <div id="result" role="status" hidden><div class="task-heading"><small>任务进度</small><h3 id="activeTitle"></h3></div><ol id="taskTrack" aria-label="重建阶段"><li>上传影像</li><li>排队</li><li>预处理</li><li>反演</li><li>完成</li></ol><strong id="progress"></strong><div id="elapsed"></div><a id="download" class="primary" hidden download="qsm.nii">下载 qsm.nii ↓</a> <button type="button" class="secondary" id="clear" hidden>删除此任务</button></div></div><aside id="scanPanel"><div class="sheet-top"><h2>参考影像</h2><span>数字体模</span></div><div id="scanHolder"></div><div class="scan-caption"><h3>教师与学生的同层对照</h3><p>拖动切片滑块，在相同显示窗下比较 D48 和 R1 的磁化率分布。</p></div><button id="toLibrary" class="secondary" type="button">打开我的结果箱</button></aside></div></section>
 <div id="guideManual" class="guide-layout">
   <nav class="guide-toc" aria-label="手册目录">
@@ -33,7 +35,7 @@
       <ol class="guide-steps">
         <li><h3>选择三份文件</h3><p>把幅度、相位、扫描参数分别拖入对应位置。可使用医院导出的原文件名。</p></li>
         <li><h3>核对参数并选择模型</h3><p>确认回波时间、体素尺寸及原始单位。选 R1 蒸馏进行快速重建，或选 D48 获得多步教师结果。</p></li>
-        <li><h3>完成后下载 QSM</h3><p>在「任务详情」查看进度，在「我的结果箱」打开任务。需要长期下载时，请在提交前勾选保留最终 QSM。</p></li>
+        <li><h3>完成后下载 QSM</h3><p>在「任务详情」查看进度，在「我的结果箱」打开任务。想在约 24 小时后继续下载，请在提交前勾选「在结果箱长期保存最终 QSM 文件」。</p></li>
       </ol>
       <div class="guide-actions">
         <a class="primary" data-guide-workspace hidden href="#compose">新建重建</a>
@@ -136,7 +138,7 @@ z_prjs = [0, 0, 1]</pre></div>
       <div class="guide-more">
         <details><summary>提示回波数或图像网格不一致</summary><p>确认三份文件属于同一次扫描。若图像导出时做过重排、斜切或重采样，按最终 NIfTI 核对体素尺寸与 B0 方向。</p></details>
         <details><summary>医院 MAT 的字段名和示例不同</summary><p>在弹窗中查看原字段和原值，确认正确的含义和原始单位。若 <code>EchoTime</code> 以秒记录，请选择秒，页面会将它换算成毫秒。</p></details>
-        <details><summary>如何找回之前的重建结果</summary><p>重新登录同一账号，在「我的结果箱」找到该任务。默认在任务结束约 24 小时后清理影像；若提交前勾选保留，则最终 QSM 可下载至手动删除为止。</p></details>
+        <details><summary>如何找回之前的重建结果</summary><p>重新登录同一账号，在「我的结果箱」找到该任务。默认在任务结束约 24 小时后清理结果文件。如果提交前勾选了「在结果箱长期保存最终 QSM 文件」，之后仍可下载 qsm.nii。删除该任务时，结果文件也会一并删除。</p></details>
       </div>
     </section>
     <section id="method" class="guide-section" tabindex="-1">
