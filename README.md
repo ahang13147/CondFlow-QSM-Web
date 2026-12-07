@@ -1,88 +1,117 @@
-# CondFlow QSM · 腹部磁化率重建工作站
+# CondFlow QSM Web
 
-CondFlow QSM 将一次轴位腹部多回波 MRI 的幅度图和相位图重建为全腹部磁化率图。医生可在浏览器中核对扫描参数，选择快速蒸馏模型或多步教师模型，下载与输入影像同空间的三维 `qsm.nii`。磁化率单位为 ppm，当前版本用于科研。
+**Abdominal quantitative susceptibility mapping from multi-echo MRI**
 
-**[登录医生工作站](https://desktop-vgno2o1-1.tail9508d8.ts.net/login)**　·　[查看项目网站与交互式体模对照](https://ahang13147.github.io/CondFlow-QSM-Web/)
+CondFlow QSM reconstructs a whole-abdomen susceptibility map from paired magnitude and phase NIfTI volumes. Users can check acquisition metadata in the browser, choose a reconstruction model, and download a three-dimensional `qsm.nii` in the original image space. Susceptibility is reported in parts per million (ppm). The workstation is intended for research use.
 
-![当前工作站的新建重建页面。左侧为幅度、相位、扫描参数与模型选择，右侧为数字体模的同窗对照。](docs/workbench.png)
+**[Open the project site](https://ahang13147.github.io/CondFlow-QSM-Web/)** · **[Sign in to the workstation](https://desktop-vgno2o1-1.tail9508d8.ts.net/login)** · **[简体中文](README.zh-CN.md)**
 
-## 第一次使用
+[Quick start](#quick-start) · [Input and scan parameters](#input-and-scan-parameters) · [Demo](#demo) · [Reconstruction method](#reconstruction-method) · [Measured runtime](#measured-runtime) · [Troubleshooting](#troubleshooting)
 
-1. **登录。** 使用课题组分配的个人账号。登录后，左侧显示当前账号，以及「新建重建」「我的结果箱」和「使用手册」三个入口。
-2. **新建重建。** 可以用研究编号填写任务名称，方便日后检索。将同一次采集的幅度图、相位图和扫描参数分别拖入对应位置。上传框决定影像用途，文件可以保留医院原名。
-3. **确认参数。** 选择医院 MAT 或 Philips SIN 后，核对回波时间、体素尺寸和主磁场方向。字段含义或单位待确认时，窗口会并列显示原字段、原始数值与建议含义。补齐相位和抑脂设置后，可以下载本次使用的标准参数文件。
-4. **选择模型并开始重建。** 需要快速查看时可选 **R1 蒸馏**，需要多步流匹配结果时可选 **D48 教师**。希望以后仍能下载本次结果，请在提交前勾选「保留本次 QSM 至我手动删除」。
-5. **取回结果。** 「任务详情」依次显示上传、排队、预处理、反演和完成。服务器接收并提交任务后即可关闭浏览器。再次登录，在「我的结果箱」找到任务，点击「下载 QSM」。在 ITK-SNAP 中打开原始幅度图，再叠加 `qsm.nii`，即可对照同一位置的解剖结构。
+![Workstation screen showing magnitude, phase and acquisition metadata upload, reconstruction model selection, and a matched-window phantom preview.](docs/workbench.png)
 
-结果箱按账号显示记录，支持筛选处理中和已完成的任务。默认在任务结束约 24 小时后清理影像，记录会标明文件已清理。勾选保留后，最终 QSM 可下载至手动删除为止，原始上传与中间文件仍按原周期清理。删除任务会一并删除该次记录及保存的结果。
+## Quick start
 
-## 准备输入
+1. **Sign in.** Use the account issued by the research team. The workstation shows the current account and provides navigation to reconstruction, results, and the guide. [Workstation sign-in](https://desktop-vgno2o1-1.tail9508d8.ts.net/login)
+2. **Start a reconstruction.** Optionally enter a study code as the task name. Place the magnitude volume, phase volume and scan metadata from the same acquisition in the corresponding upload slots. You can keep the hospital’s filenames.
+3. **Review acquisition parameters.** Import a MATLAB MAT or Philips SIN file. If the workstation asks for clarification, check the original field name, value and unit beside its suggested interpretation. Complete the missing fields and download the normalized `params.mat` if you want to reuse it for this acquisition.
+4. **Select a model.** Choose **R1 Distilled** for faster reconstruction or **D48 Teacher** for the multi-step flow-matching result. To keep the final QSM available after temporary files are cleared, select the option to retain it before starting the task.
+5. **Open the result.** The task details show upload, queue, preprocessing, inversion and completion. Once the task reaches the server queue, you can close the browser and return later. Open the task in your results and download `qsm.nii`. In ITK-SNAP, load the original magnitude image and add the QSM as an overlay to compare anatomy in the same space.
 
-| 上传位置 | 支持格式 | 如何核对 |
+The results page shows the tasks for your account. Temporary images and intermediate files are normally cleared after about 24 hours. The retention option keeps the final QSM available until you delete the task. Deleting a task removes its record and any saved result.
+
+## Input and scan parameters
+
+| Upload slot | Format | Requirements |
 |---|---|---|
-| 幅度图 | `.nii`、`.nii.gz` | 四维多回波幅度，前三维为空间，第四维为回波。 |
-| 相位图 | `.nii`、`.nii.gz` | 同次扫描的包裹相位，与幅度图具有相同矩阵、空间变换和回波顺序。若导出的是厂商整数编码，应先按扫描仪标定转换为弧度或度。 |
-| 扫描参数 | MATLAB `.mat`、Philips `.sin` | 回波数必须与影像第四维一致。同一受试者可以有独立的四回波和八回波采集，请按扫描时间与 TE 序列配对。 |
+| Magnitude | `.nii` or `.nii.gz` | One 4D volume with spatial axes first and echoes on the fourth axis. |
+| Phase | `.nii` or `.nii.gz` | The corresponding 4D wrapped phase volume. Match the magnitude grid, NIfTI affine and echo order. Convert vendor-coded integers to radians or degrees using the scanner calibration. |
+| Scan metadata | MATLAB `.mat` or Philips `.sin` | Pair by acquisition time and echo sequence. Match the number of echo times to the fourth dimension of both volumes. |
 
-当前入口支持 **3–32 个近似等间隔、按 TE 递增的回波**。体素可以各向异性，请使用最终 NIfTI 的实际三轴尺寸。非抑脂水脂采集要求面内矩阵两维均为偶数。
+The workflow expects **axial abdominal data with 3–32 ascending, approximately equally spaced echo times**. The third spatial axis is the slice axis. Use voxel sizes from the final NIfTI in millimetres. Both in-plane dimensions must be at least 64, and the non-fat-suppressed water–fat workflow requires both to be even.
 
-### 医院参数如何填写
-
-| 参数 | 工作站采用的约定 |
+| Parameter | Meaning and units |
 |---|---|
-| 回波时间 `TE_ms` | 单位为 ms。也支持 `TE_s`，或 `TE` 配合 `TE_unit`。 |
-| 体素尺寸 `voxel_size_mm` | 依次填写最终图像 i、j、k 轴的尺寸，单位 mm。 |
-| 主磁场方向 `zprjs` | B0 在最终图像三轴下的单位向量。斜切、重排或翻转都可能改变分量。 |
-| `center_frequency_Hz` 或 `B0_T` | 可填扫描仪实际中心频率（Hz），也可填场强（T）。 |
-| `phase_unit`、`phase_sign` | 单位为 `rad` 或 `deg`。正频移下，相位随 TE 增加时符号为 +1，反向约定为 −1。 |
-| `fat_suppressed` | 0 为非抑脂水脂采集，1 为已抑脂单水模型。 |
+| `TE_ms` | Echo times in milliseconds. The form can also interpret `TE_s` or `TE` with `TE_unit`. |
+| `voxel_size_mm` | Voxel sizes in millimetres, in the final NIfTI i, j, k axis order. |
+| `zprjs` | Unit vector of the main magnetic field (B₀) in the final NIfTI voxel axes. Check it after changing orientation or voxel order. |
+| `center_frequency_Hz` or `B0_T` | Scanner centre frequency in hertz or field strength in tesla. |
+| `phase_unit`, `phase_sign` | Use `rad` or `deg`. Use +1 if phase increases with TE for a positive frequency shift, and −1 for the opposite convention. |
+| `fat_suppressed` | Use 0 for a non-fat-suppressed water–fat acquisition, and 1 for a fat-suppressed acquisition using the water-only model. |
 
-**MAT 示例。** 假如医院把回波时间写成 `EchoTime = [0.0022, 0.0035, 0.0048, 0.0061]`，在窗口里确认原单位为秒后，会填入 **2.2、3.5、4.8、6.1 ms**。对于 `VoxelSpacing` 等别名，可以接受建议、改选含义或忽略，再核对数值。在线工作站支持常见 MAT v4、v5 系列和 v7.3 中的小型采集参数字段。[医院四字段 MAT 示例](hospital_example.mat) · [完整参数 MAT 示例](params_example.mat)
+**MAT import.** The online workstation accepts common small protocol fields from MAT v4, v5-family and v7.3 files. For example, if `EchoTime` contains `[0.0022, 0.0035, 0.0048, 0.0061]`, choosing seconds in the review window fills **2.2, 3.5, 4.8, 6.1 ms**. You can adjust the suggested field mapping and edit the values before submission. [Hospital-style MAT example](hospital_example.mat) · [Standard MAT example](params_example.mat)
 
-**Philips SIN 示例。** 工作站可从 SIN 读取逐回波 TE、扫描仪记录的输出矩阵和体素尺寸。如果影像经过单独重建或重采样，需要核对最终 NIfTI 的网格，并确认 B0 方向、场强或中心频率、相位单位、符号和抑脂方式。[精简四回波 SIN 示例](philips_example.sin)
+**Philips SIN import.** The form reads the echo times, voxel sizes and reconstruction matrix. Review those against the exported NIfTI after any separate reconstruction or resampling. Confirm the B₀ vector, frequency or field strength, phase units and sign, and fat suppression setting before submission. [Four-echo SIN example](philips_example.sin)
 
-## 重建原理与模型选择
+## Demo
 
-在多回波 MRI 中，同一体素的相位随 TE 演化，其变化速率携带共振频移信息。工作站用首回波幅度图生成解剖掩膜，再由幅度和相位构建复信号。根据抑脂状态拟合单水或水脂模型，估计场图，在组织掩膜内去除背景场，并对肝顶定向波纹进行处理。
+### Reconstruct a four-echo phantom
 
-磁化率反演使用频域偶极关系 **b(k) = D(k) · χ(k)**。其中 **k** 表示空间频率，**b** 是归一化局部场的频域表示，**χ** 是磁化率分布的频域表示，**D** 是与主磁场方向有关的偶极核。某些方向上的 D 接近零，直接相除会放大场图噪声。工作站提供两种基于同一局部场的学习型反演方式。
+Download the three files for the same **192 × 192 × 80 phantom** with **2 mm isotropic voxels**. Sign in to the workstation and place each file in its corresponding upload slot. The accompanying MAT file contains the acquisition parameters for this specific phantom.
 
-| 模型 | 如何产生结果 | 适合的比较 |
-|---|---|---|
-| **D48 教师** | 以局部场为条件，沿学习到的速度场进行多步更新，并融合四个错位的滑窗网格以减轻接缝。 | 作为多步教师结果，与快速模型在细边缘和局部对比上作同窗比较。 |
-| **R1 蒸馏** | 学生学习教师的输出，先做单步预测，再做一次残差修正。 | 缩短反演等待时间，快速浏览同一批采集。 |
+| Input | Download |
+|---|---|
+| Magnitude | [mag.nii.gz](https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/mag.nii.gz) |
+| Phase | [phase.nii.gz](https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/phase.nii.gz) |
+| Matched acquisition metadata | [params.mat](https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/params.mat) |
 
-数字体模可提供已知磁化率作为参照。真实腹部扫描缺少体素级金标准，教师和学生之间的差值表示模型间差异。阅片时可结合原始幅度图检查器官边界、肝顶波纹和低对比结构。
+### Compare precomputed results
 
-## 运行时间
+A separate 40-slice digital phantom shows the D48 and R1 outputs side by side. The browser slider synchronizes the slices and applies the same susceptibility range of **−0.30 to +0.50 ppm** to both. For offline viewing, open the two NIfTI volumes in ITK-SNAP and set matching window levels. [Interactive slice comparison](https://ahang13147.github.io/CondFlow-QSM-Web/#viewer) · [Download D48 result](https://ahang13147.github.io/CondFlow-QSM-Web/teacher_demo.nii.gz) · [Download R1 result](https://ahang13147.github.io/CondFlow-QSM-Web/student_demo.nii.gz)
 
-医生实际等待的时间包括上传、排队和服务器处理。「任务详情」记录服务器处理耗时，其中预处理包括分割、场图拟合和背景场去除。R1 加速的是反演阶段，因此整例耗时还取决于矩阵、回波数和采集方式。
+## Reconstruction method
 
-| 在线工作站实测（单张 RTX 5090） | R1 完整处理 | D48 完整处理 |
+1. **Signal fitting.** The workstation segments anatomy from the first-echo magnitude image and builds a complex signal from the magnitude and phase data. It estimates the field with a water-only or water–fat signal model according to the fat suppression setting.
+2. **Local field estimation.** It removes the background field inside the tissue mask and applies directional artifact processing near the liver dome.
+3. **Susceptibility inversion.** The Fourier-domain dipole relation is **b(k) = D(k) · χ(k)**. Here, **k** is spatial frequency, **b** is the normalized local field, **χ** is susceptibility, and **D** is the field-direction-dependent dipole kernel. The kernel is close to zero in some directions, where direct division amplifies field noise.
+
+| Model | Inversion |
+|---|---|
+| **D48 Teacher** | Performs multi-step conditional flow matching and blends four offset sliding-window grids to reduce seams. |
+| **R1 Distilled** | Learns from the teacher outputs and applies one prediction and one residual correction. |
+
+Known susceptibility in digital phantoms provides a reference for quantitative evaluation. On real abdominal scans, inspect anatomical boundaries and low-contrast structures alongside the original magnitude image. Comparing D48 and R1 on the same scan shows the differences between the two reconstructions.
+
+## Measured runtime
+
+Task details report server processing time. Upload and queue time add to the total wait. Preprocessing includes segmentation, field fitting and background field removal. R1 accelerates dipole inversion, and total processing time depends on the matrix, echo count and scan type.
+
+| Example measured on one RTX 5090 | R1 full processing | D48 full processing |
 |---|---:|---:|
-| 192 × 192 × 80，2 mm 各向同性，四回波腹部数字体模 | 98.5 秒 | 该次未测 |
-| 240 × 240 × 40，六回波腹部扫描 | 5 分 25 秒 | 6 分 22 秒 |
+| 192 × 192 × 80, 2 mm isotropic, four-echo digital phantom | 98.5 s | — |
+| 240 × 240 × 40, six-echo abdominal acquisition | 324.7 s | 382.4 s |
 
-六回波扫描中，R1 的预处理和反演进程分别用时 314.3 秒和 10.3 秒，D48 分别用时 307.7 秒和 74.7 秒。上述为单例实测，上传和排队另计。
+For the six-echo case, preprocessing and inversion took 314.3 s and 10.3 s for R1, and 307.7 s and 74.7 s for D48, respectively.
 
 <details>
-<summary>不同分辨率下的反演计时，以及本机完整处理参考</summary>
+<summary>Historical inversion and local workstation measurements</summary>
 
-以下是实验室双 RTX A6000 配置下的历史计时，从准备好的局部场开始。
-
-| 图像矩阵 | 体素尺寸（mm） | R1 反演 | D48 反演 |
+| Volume dimensions | Voxel size (mm) | R1 inversion | D48 inversion |
 |---|---|---:|---:|
-| 240 × 240 × 40 | 1.458 × 1.458 × 2.50 | 1.62 秒 | 85.73 秒 |
-| 480 × 480 × 40 | 0.729 × 0.729 × 2.50 | 6.26 秒 | 310.81 秒 |
+| 240 × 240 × 40 | 1.458 × 1.458 × 2.50 | 1.62 s | 85.73 s |
+| 480 × 480 × 40 | 0.729 × 0.729 × 2.50 | 6.26 s | 310.81 s |
 
-历史全腹部队列中，从场图初始化到拟合及背景场去除，240 × 240 × 40 的中位数为 4.3 分钟（36 例，四分位区间 3.5–6.1 分钟），480 × 480 × 40 为 15.7 分钟（13 例，14.6–17.6 分钟）。分割和反演另计。
+These historical measurements start from the prepared local field and were collected using a dual RTX A6000 setup. Across historical whole-abdomen scans, field initialization, fitting and background removal took a median of 4.3 min for 240 × 240 × 40 volumes (36 cases, interquartile range 3.5–6.1 min) and 15.7 min for 480 × 480 × 40 volumes (13 cases, interquartile range 14.6–17.6 min). Segmentation and inversion are measured separately.
 
-本机 RTX 4070 Ti SUPER 处理一例 240 × 240 × 40 的六回波非抑脂数据，R1 全流程用时 3 分 24 秒，D48 用时 6 分 28 秒。已部署本机工作站的电脑可运行 `start_workstation.cmd` 打开本机入口。
+On a local RTX 4070 Ti SUPER, a 240 × 240 × 40 six-echo non-fat-suppressed case took 3 min 24 s (R1) and 6 min 28 s (D48) for full processing. For sites with a provisioned local workstation, `start_workstation.cmd` opens the local instance.
 
 </details>
 
-## 用数字体模走一遍流程
+## Troubleshooting
 
-**试一次上传。** 下载同一套 192 × 192 × 80 四回波体模的三个文件，用工作站账号访问，然后分别放入对应的上传框。这组参数与该输入体模配套。[下载幅度图](https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/mag.nii.gz) · [下载相位图](https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/phase.nii.gz) · [下载配套 params.mat](https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/params.mat)
+| What you see | What to check |
+|---|---|
+| Echo count mismatch | Match the TE array to the fourth dimension of both NIfTIs. Use the metadata for the exact acquisition. |
+| Grid or spacing mismatch | Check the NIfTI affines and voxel sizes. Enter metadata in the final i, j, k axis order after any reorientation. |
+| Phase range or unit warning | Check the scanner export and phase convention. Convert integer-coded phase using the scanner scaling and select the correct unit and sign. |
+| The task is present but the download is unavailable | Open the task details to check whether it is still processing or its temporary files have expired. |
+| Sign-in fails | Confirm you are using the research team’s workstation credentials. Contact the team for access or account help. |
 
-**先看模型输出。** 项目另提供一组 40 层数字体模的 D48 与 R1 成对结果。在项目网站拖动滑块可同步切片，两图共用 −0.30 至 +0.50 ppm 显示窗。也可下载两份 NIfTI，在 ITK-SNAP 中使用相同的窗宽和窗位查看。[在线同窗阅片](https://ahang13147.github.io/CondFlow-QSM-Web/#top) · [D48 教师结果](teacher_demo.nii.gz) · [R1 蒸馏结果](student_demo.nii.gz)
+## Repository layout
+
+| Item | Purpose |
+|---|---|
+| `index.html`, `zh-CN.html` | Public project site and interactive phantom comparison. |
+| `workstation.html` | Reconstruction and results interface served by the workstation backend. |
+| `hospital_example.mat`, `params_example.mat`, `philips_example.sin` | Example acquisition metadata formats for reference when preparing a scan. |
+| `teacher_demo.nii.gz`, `student_demo.nii.gz` | Precomputed susceptibility maps for the 40-slice demo. |

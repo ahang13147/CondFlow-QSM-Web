@@ -18,19 +18,6 @@ for(const input of document.querySelectorAll('.inputs input[type=file]')){
     input.files=incoming;input.dispatchEvent(new Event('change',{bubbles:true}));
   });
 }
-const atlas=new Image();
-atlas.onload=()=>{
-  const canvas=$('slicepair'),ctx=canvas.getContext('2d');
-  if(!ctx)return;
-  function renderSlice(){
-    const k=Number($('slice').value)-1;
-    ctx.drawImage(atlas,(k%5)*480,Math.floor(k/5)*240,480,240,0,0,480,240);
-    $('sliceNumber').value=(k+1)+' / 40';
-  }
-  renderSlice();$('slice').oninput=renderSlice;
-  $('sliceControl').hidden=canvas.hidden=false;$('poster').hidden=true;
-};
-atlas.src='phantom_slices.png';
 let job=sessionStorage.getItem('qsm-task'), shape=null, timer=null, uploading=false;
 const fmt=n=>n>=60?(n/60).toFixed(1)+' 分钟':n.toFixed(1)+' 秒';
 function estimate(){
@@ -436,7 +423,7 @@ async function poll(){
   clearTimeout(timer);const requested=job;if(!requested)return;
   try{
     const r=await fetch('/api/'+requested+'/status',{cache:'no-store'});if(job!==requested)return;if(r.status===404){info('任务已过期或已删除。');$('go').disabled=false;$('clear').hidden=true;return;}
-    if(r.status===401&&online){location.assign('/login');return;}if(!r.ok)throw Error('暂时无法读取任务。');
+    if(r.status===401&&online){goToLogin();return;}if(!r.ok)throw Error('暂时无法读取任务。');
     const d=await r.json();if(job!==requested)return;info(d.error||d.stage);
     if(d.done||d.error){refreshHistory().catch(()=>{});$('go').disabled=false;$('clear').hidden=false;
       if(d.done){$('download').href='/api/'+job+'/qsm.nii';$('download').hidden=false;
@@ -478,6 +465,33 @@ $('study').onsubmit=async e=>{
 };
 let records=[],filter='all',limit=12,pane='compose',removeId=null,account=null;
 const online=location.hostname==='desktop-vgno2o1-1.tail9508d8.ts.net';
+function clearSessionView(){
+  clearTimeout(timer);
+  job=null;
+  sessionStorage.removeItem('qsm-task');
+}
+function goToLogin(){
+  clearSessionView();
+  location.replace('/login');
+}
+if(online){
+  // An authenticated document restored by Back must check the current session.
+  window.addEventListener('pagehide',event=>{
+    if(event.persisted)document.body.style.visibility='hidden';
+  });
+  window.addEventListener('pageshow',async event=>{
+    if(!event.persisted)return;
+    try{
+      const response=await fetch('/api/account',{cache:'no-store'});
+      if(response.status===401){goToLogin();return;}
+      if(response.ok&&(await response.json()).username===account){
+        document.body.style.removeProperty('visibility');
+        return;
+      }
+    }catch{}
+    location.reload();
+  });
+}
 const states={upload:'上传中',queued:'排队中',running:'重建中',done:'已完成',error:'失败',expired:'文件已清理'};
 const paneNames={compose:'新建重建',library:'我的结果箱',guide:'使用手册',task:'任务详情'};
 function activate(next){
@@ -546,7 +560,7 @@ async function refreshHistory(){
   const seq=++archiveTick;let items;
   if(online){
     const r=await fetch('/api/mine',{cache:'no-store'});
-    if(r.status===401){location.assign('/login');return;}
+    if(r.status===401){goToLogin();return;}
     if(!r.ok)throw Error('结果箱暂时无法读取');
     items=(await r.json()).items;
     if(!Array.isArray(items))throw Error('工作站正在更新');
@@ -592,9 +606,22 @@ function taskStep(msg){
   [...$('taskTrack').children].forEach((li,i)=>li.className=i===step?'now':i<step?'passed':'');
 }
 
+if(location.hash==='#editor')$('editor').open=true;
 async function connect(){
   if(location.hostname.endsWith('github.io')||location.protocol==='file:')return;
-  let service;try{const r=await fetch('/api/health',{cache:'no-store'});service=await r.json();if(!service.ready)return;}catch{return;}
+  let service;
+  try{
+    const response=await fetch('/api/health',{cache:'no-store'});
+    if(response.status===401&&online){goToLogin();return;}
+    service=await response.json();
+    if(!service.ready)return;
+    if(online){
+      const response=await fetch('/api/account',{cache:'no-store'});
+      if(response.status===401){goToLogin();return;}
+      if(!response.ok)return;
+      account=(await response.json()).username;
+    }
+  }catch{return;}
   if(!['127.0.0.1','localhost'].includes(location.hostname)||service.protocolImport)document.querySelectorAll('[data-input]').forEach(a=>{a.href='/example-input/'+a.dataset.input;});
   if(['127.0.0.1','localhost'].includes(location.hostname)&&!service.protocolImport){for(const a of document.querySelectorAll('a[href="hospital_example.mat"],a[href="philips_example.sin"]'))a.href='https://ahang13147.github.io/CondFlow-QSM-Web/'+a.getAttribute('href');}
   $('workspace').hidden=false;$('entry').href='#workspace';$('entry').textContent='选择影像文件 ↓';
@@ -602,10 +629,8 @@ async function connect(){
   document.body.classList.add('connected');$('result').before($('editor'));
   $('scanHolder').append(document.querySelector('.hero figure'));
   if(online){
-    const a=await fetch('/api/account',{cache:'no-store'});if(a.status===401){location.assign('/login');return;}
-    if(!a.ok)return;account=(await a.json()).username;
     $('exitForm').hidden=$('keepRow').hidden=false;
-    $('exitForm').addEventListener('submit',()=>sessionStorage.removeItem('qsm-task'));
+    $('exitForm').addEventListener('submit',clearSessionView);
   }
   if(!online)$('identityLabel').textContent='单用户模式';
   $('identityName').textContent=account||'本机工作站';$('avatar').textContent=(account||'本').slice(0,1).toUpperCase();

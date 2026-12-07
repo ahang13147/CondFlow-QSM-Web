@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="使用腹部多回波 MRI 重建三维磁化率图。可选择 D48 流匹配教师模型或速度更快的 R1 蒸馏模型。">
+  <title>CondFlow QSM · 腹部磁化率重建</title>
+  <link rel="stylesheet" href="project.css">
+  <script defer src="slices.js"></script>
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="layout">
+      <a class="logo" href="#top">CondFlow <b>QSM</b></a>
+      <nav aria-label="项目导航">
+        <a href="#start">快速开始</a>
+        <a href="#method">重建原理</a>
+        <a href="#demo">Demo</a>
+        <a href="https://github.com/ahang13147/CondFlow-QSM-Web">GitHub</a>
+        <a class="language" href="./" lang="en" hreflang="en">English</a>
+      </nav>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="hero" aria-labelledby="intro">
+      <div>
+        <h1 id="intro">腹部定量磁化率重建</h1>
+        <p>使用腹部多回波 MRI 重建三维磁化率图。可选择 D48 流匹配教师模型或速度更快的 R1 蒸馏模型。</p>
+        <div class="actions">
+          <a class="button" href="https://desktop-vgno2o1-1.tail9508d8.ts.net/login">登录医生工作站</a>
+          <a href="#demo">体验 Demo</a>
+        </div>
+      </div>
+      <figure id="viewer" class="viewer">
+        <div class="viewer-head"><strong>腹部数字体模 · 轴位</strong><span>χ / ppm</span></div>
+        <canvas id="slicepair" width="480" height="240" hidden role="img" aria-label="D48 与 R1 的同层同窗轴位对照"></canvas>
+        <img id="poster" src="phantom.png" width="480" height="240" alt="D48 与 R1 的同层同窗轴位对照">
+        <div class="model-labels"><span>D48 教师</span><span>R1 蒸馏</span></div>
+        <label id="sliceControl" hidden>轴位切片
+          <input type="range" id="slice" min="1" max="40" value="21"><output id="sliceNumber">21 / 40</output>
+        </label>
+        <figcaption>共享显示窗  −0.30 至 +0.50 ppm</figcaption>
+      </figure>
+    </section>
+    <section id="start" class="section">
+      <h2>快速开始</h2>
+      <div><h3>从扫描到 QSM</h3>
+        <ol class="guide"><li><strong>登录</strong><p>使用课题组账号登录，从左侧选择「新建重建」。</p></li><li><strong>选择三份输入</strong><p>选择同一次采集的幅度图、相位图及扫描参数。可以使用医院原文件名。提交前确认采集参数。</p></li><li><strong>重建并下载</strong><p>选择 R1 或 D48 后开始重建。在「任务详情」查看进度，在「我的结果箱」下载 qsm.nii。</p></li></ol>
+        <p class="note">输出为原始图像空间下的三维 NIfTI，磁化率单位为 ppm。需要保留最终 QSM 时，请在提交前勾选保留选项，之后可下载至手动删除为止。临时影像在任务结束约 24 小时后清理。</p>
+      </div>
+    </section>
+    <section id="protocol" class="section">
+      <h2>输入要求</h2>
+      <div><dl class="spec"><div><dt>幅度图</dt><dd>四维 NIfTI（.nii 或 .nii.gz）。第四维为按 TE 递增排列的回波。</dd></div><div><dt>相位图</dt><dd>四维包裹相位，单位为弧度或度，须与幅度图的网格、空间变换和回波顺序一致。厂商整数相位需要先转换。</dd></div><div><dt>扫描参数</dt><dd>MATLAB MAT 或 Philips SIN。确认 TE、体素尺寸、B0 方向、场强或中心频率、相位约定和抑脂状态。</dd></div></dl>
+        <p class="note">当前支持轴位腹部近似等间隔的 3–32 回波。非抑脂水脂采集要求面内矩阵的两维均为偶数。</p>
+        <p class="links"><a href="hospital_example.mat" download>医院 MAT 示例</a><a href="philips_example.sin" download>Philips SIN 示例</a><a href="params_example.mat" download>完整 MAT 模板</a><a href="workstation.html#editor">打开参数编辑器</a></p>
+      </div>
+    </section>
+    <section id="method" class="section">
+      <h2>重建原理</h2>
+      <div><p>根据抑脂状态，工作站用幅度与包裹相位拟合单水或水脂信号模型。解剖掩膜用于指导背景场去除和肝顶定向伪影处理，得到反演所需的局部场。</p><p>在频域，归一化局部场与磁化率通过偶极核相连，关系为 b(k) = D(k) · χ(k)。当偶极核接近零时，学习到的先验有助于稳定估计磁化率。</p>
+        <dl class="spec"><div><dt>D48 流匹配教师</dt><dd>沿学习到的速度场多步更新，融合四个错位滑窗网格以减轻接缝。</dd></div><div><dt>R1 蒸馏模型</dt><dd>采用单步预测与一次残差修正，缩短反演时间。</dd></div></dl>
+      </div>
+    </section>
+    <section id="demo" class="section">
+      <h2>Demo</h2>
+      <div class="demo-grid">
+        <article><h3>重建四回波体模</h3><p>下载一套配对输入，体模尺寸为 192 × 192 × 80，分辨率为 2 mm 各向同性。使用工作站账号下载，并在同一次任务中提交三份文件。</p>
+          <ul class="files">
+            <li><a href="https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/mag.nii.gz">幅度图<code>mag.nii.gz</code></a></li><li><a href="https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/phase.nii.gz">相位图<code>phase.nii.gz</code></a></li><li><a href="https://desktop-vgno2o1-1.tail9508d8.ts.net/example-input/params.mat">扫描参数<code>params.mat</code></a></li>
+          </ul>
+        </article>
+        <article><h3>比较两份已重建结果</h3><p>用交互阅片器查看另一组体模同层同窗的 40 张轴位切片，或下载两份磁化率图在 ITK-SNAP 中查看。</p>
+          <ul class="files">
+            <li><a href="teacher_demo.nii.gz" download>D48 教师<code>.nii.gz</code></a></li>
+            <li><a href="student_demo.nii.gz" download>R1 蒸馏<code>.nii.gz</code></a></li>
+            <li><a href="#viewer">打开同窗阅片器</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+    <section id="timing" class="section">
+      <h2>实测用时</h2>
+      <div><p>在线 RTX 5090 上，一例 240 × 240 × 40 六回波腹部扫描用 R1 和 D48 完整重建分别用时 5 分 25 秒、6 分 22 秒。R1 重建四回波输入体模用时 98.5 秒。上传与排队另计。</p><a href="https://github.com/ahang13147/CondFlow-QSM-Web/blob/main/README.zh-CN.md#运行时间">查看详细计时</a></div>
+    </section>
+    <section id="help" class="section">
+      <h2>常见问题</h2>
+      <div class="questions"><details><summary>回波数不匹配</summary><p>请使用同次采集的幅度、相位和参数。NIfTI 第四维需与 TE 个数和顺序一致，同一个人可能有多次不同协议的采集。</p></details><details><summary>系统提示确认 MAT 字段</summary><p>在弹窗里核对原字段名与原值，选择正确的含义和单位。SIN 可以读入 TE 和扫描仪网格，其余参数请与采集记录核对。</p></details><details><summary>如何找到之前的结果</summary><p>登录同一账号后打开「我的结果箱」。临时输出清理后，仍可在列表中查看对应任务记录。</p></details></div>
+    </section>
+  </main>
+  <footer class="layout"><span>CondFlow QSM</span><span>仅供科研使用。</span></footer>
+</body>
+</html>
