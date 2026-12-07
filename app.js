@@ -774,7 +774,8 @@ async function openWorkbench(){
   }
   if(entry==='welcome'){
     $('openingMessage').textContent='工作台已就绪';
-    const remaining=1900-(performance.now()-began);
+    const firstPaint=performance.getEntriesByName('first-contentful-paint','paint')[0]?.startTime;
+    const remaining=1900-(performance.now()-(firstPaint??began));
     if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
     const url=new URL(location.href);
     url.searchParams.delete('welcome');
