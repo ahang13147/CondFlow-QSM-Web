@@ -626,7 +626,7 @@ let archiveTick=0;
 async function refreshHistory(){
   const seq=++archiveTick;let items;
   if(online){
-    const r=await fetch('/api/mine',{cache:'no-store'});
+    const r=await fetch('/api/mine',{cache:'no-store',signal:AbortSignal.timeout(6000)});
     if(r.status===401){goToLogin();return;}
     if(!r.ok)throw Error('结果箱暂时无法读取');
     items=(await r.json()).items;
@@ -735,7 +735,15 @@ async function connect(){
   document.querySelectorAll('[data-guide-workspace]').forEach(link=>{link.hidden=false;});
   activate('compose');
   openLocation();
-  refreshHistory().then(()=>{if(job){const r=records.find(r=>r.id===job);if(r){if(location.hash==='#task')showDetail(r);else $('activeTitle').textContent=r.title;poll();}else{job=null;sessionStorage.removeItem('qsm-task');}}}).catch(showArchiveError);
+  const loadingHistory=refreshHistory().then(()=>{
+    if(!job)return;
+    const record=records.find(item=>item.id===job);
+    if(!record){clearSessionView();return;}
+    if(location.hash==='#task')showDetail(record);
+    else $('activeTitle').textContent=record.title;
+    poll();
+  }).catch(showArchiveError);
+  if(location.hash==='#task')await loadingHistory;
   setInterval(()=>{if(document.visibilityState==='visible'&&pane==='library')refreshHistory().catch(showArchiveError);},15000);
   setInterval(checkConnection,heartbeatMs);
   window.addEventListener('online',checkConnection);
@@ -743,5 +751,41 @@ async function connect(){
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='visible')checkConnection();
   });
+  return true;
 }
-connect();
+
+async function openWorkbench(){
+  const entry=document.body.dataset.workstationEntry;
+  if(!entry){await connect();return;}
+  const opening=$('workstationOpening');
+  const began=performance.now();
+  const slow=setTimeout(()=>{
+    $('openingMessage').textContent='连接稍慢，正在准备工作台。';
+  },4500);
+  let ready=false;
+  try{ready=await connect();}
+  catch(error){console.error('Could not open the workstation.',error);}
+  finally{clearTimeout(slow);}
+  if(!ready){
+    $('openingHeading').textContent='暂时无法打开工作台';
+    $('openingMessage').textContent='请确认网络连接后重新加载。';
+    opening.classList.add('opening-error');
+    return;
+  }
+  if(entry==='welcome'){
+    $('openingMessage').textContent='工作台已就绪';
+    const remaining=1900-(performance.now()-began);
+    if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+    const url=new URL(location.href);
+    url.searchParams.delete('welcome');
+    history.replaceState(history.state,'',url);
+  }
+  delete document.body.dataset.workstationEntry;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    opening.hidden=true;
+  }else{
+    opening.classList.add('opening-exit');
+    setTimeout(()=>{opening.hidden=true;},180);
+  }
+}
+openWorkbench();

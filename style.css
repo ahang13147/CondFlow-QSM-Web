@@ -663,3 +663,112 @@ body.connected{background:#f2f3f7;color:#202638;--line:#d7d9e3;--blue:#4c4293;--
     padding: 8px;
   }
 }
+
+/* The workstation is laid out behind the opening screen before its first paint. */
+body[data-workstation-entry] > :is(header, aside, main, footer) {
+  visibility: hidden;
+}
+
+.workstation-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 22px;
+  color: #ecf4ff;
+  background:
+    radial-gradient(ellipse at 48% 25%, #1d3858 0, transparent 65%),
+    #111a30;
+}
+
+.opening-content {
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+  text-align: center;
+}
+
+.opening-mark {
+  display: block;
+  width: clamp(148px, 32vmin, 260px);
+  height: auto;
+  mask-image: linear-gradient(90deg, transparent, black 11%, black 89%, transparent),
+    linear-gradient(transparent, black 9%, black 91%, transparent);
+  mask-composite: intersect;
+}
+
+.opening-content h1 {
+  margin: 0;
+  font-size: clamp(1.3rem, 3.4vw, 1.85rem);
+  line-height: 1.25;
+  letter-spacing: .025em;
+}
+
+.opening-content p {
+  color: #b9c7df;
+  font-size: .9rem;
+}
+
+.opening-scan {
+  width: clamp(105px, 26vw, 152px);
+  height: 2px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #405474;
+}
+
+.opening-scan::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, #a8e8fb, #88a4ed, transparent);
+  animation: opening-sweep 1.55s ease-in-out infinite;
+}
+
+@keyframes opening-sweep {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(213%); }
+}
+
+.opening-retry {
+  visibility: hidden;
+  color: #a8e8fb;
+  font-size: .86rem;
+  animation: opening-retry 0s 8s forwards;
+}
+
+@keyframes opening-retry { to { visibility: visible; } }
+
+.opening-error .opening-scan { visibility: hidden; }
+
+.opening-error .opening-retry {
+  animation: none;
+  visibility: visible;
+}
+
+.opening-exit {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+#scanPanel :is(#poster, #slicepair) {
+  aspect-ratio: 2 / 1;
+  object-fit: contain;
+}
+
+#scanPanel #sliceControl[hidden] {
+  display: flex !important;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-scan::before {
+    animation: none;
+    transform: translateX(55%);
+  }
+}
