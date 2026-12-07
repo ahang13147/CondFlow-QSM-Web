@@ -56,11 +56,11 @@ async function classicMat(file){
   if(decode(bytes.slice(0,64)).includes('MATLAB 7.3')||bytes[0]===137)throw Error('此文件为 MATLAB v7.3，请在新版工作站导入。');
   const out={},DV=a=>new DataView(a.buffer,a.byteOffset,a.byteLength);
   let le=true,expanded=0;
-  const types={1:['getInt8',1],2:['getUint8',1],3:['getInt16',2],4:['getUint16',2],5:['getInt32',4],6:['getUint32',4],7:['getFloat32',4],9:['getFloat64',8],16:['getUint8',1],17:['getUint16',2]};
+  const types={1:['getInt8',1],2:['getUint8',1],3:['getInt16',2],4:['getUint16',2],5:['getInt32',4],6:['getUint32',4],7:['getFloat32',4],9:['getFloat64',8],12:['getBigInt64',8],13:['getBigUint64',8],16:['getUint8',1],17:['getUint16',2]};
   function vals(tag,chars){
     const t=types[tag.type];if(!t||tag.b.length%t[1]||tag.b.length/t[1]>64)throw Error('参数类型或尺寸不受支持。');
-    const v=DV(tag.b),a=Array.from({length:tag.b.length/t[1]},(_,i)=>v[t[0]](i*t[1],le));
-    if(!a.every(Number.isFinite))throw Error('参数含非有限值。');
+    const v=DV(tag.b),a=Array.from({length:tag.b.length/t[1]},(_,i)=>Number(v[t[0]](i*t[1],le)));
+    if(!a.every(Number.isFinite)||([12,13].includes(tag.type)&&!a.every(Number.isSafeInteger)))throw Error('参数含非有限值。');
     return chars?String.fromCharCode(...a).replace(/\0+$/g,''):a;
   }
   function tag(a,pos){
