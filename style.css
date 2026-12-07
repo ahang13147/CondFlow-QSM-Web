@@ -70,3 +70,70 @@ body.connected .hero .intro{margin:5px 0;font-size:.92rem}body.connected .hero f
 #history select{max-width:240px;padding:5px 7px;border:1px solid #526d81;background:#192f42;color:#d9ebf6;border-radius:4px}#history .secondary{font-size:.8rem;padding:5px 8px}
 body.connected figcaption{flex-wrap:wrap;gap:2px 8px}
 @media(max-width:760px){#history select{max-width:165px}}
+
+/* Physician console: a film viewing column and a paper-like acquisition sheet. */
+.film-mark{display:inline-block;position:relative;width:27px;height:24px;margin-right:8px;vertical-align:middle}
+.film-mark::before,.film-mark::after{content:"";position:absolute;inset:2px 5px 6px 3px;border:2px solid #d0c9ff;transform:skewY(-19deg);border-radius:2px}.film-mark::after{transform:translate(4px,5px) skewY(-19deg);border-color:#938dde}
+.sign-page{font:16px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:#f6f6fa;color:#202636}
+.sign-shell{min-height:100svh;display:grid;grid-template-columns:1.12fr 1fr}
+.sign-figure{background:#182037;color:#f6f6fa;min-width:0;display:flex;flex-direction:column;padding:clamp(30px,5vw,88px) clamp(32px,5.4vw,100px) 32px}
+.sign-brand,.rail-brand{font:600 22px/1.2 "Segoe UI",sans-serif;letter-spacing:-.05em;color:#faf9ff;text-decoration:none;display:flex;align-items:center}.sign-brand b,.rail-brand b{font-weight:400;color:#d3cdfa}
+.sign-title{margin-top:clamp(44px,8vh,100px)}.sign-title p{color:#c6c7e1;font-size:1rem;margin-bottom:9px}
+.sign-title h1{font:540 clamp(38px,4.6vw,78px)/1.09 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:-.06em}.sign-title h1 span{display:block;font-size:.67em;letter-spacing:-.035em;margin-top:.18em}
+.sign-figure figure{margin:auto 0 0;padding-top:12px}.sign-figure img{display:block;width:100%;height:auto;max-height:42vh;object-fit:contain}
+.sign-figure figcaption{padding:12px 0;color:#c8cbe0;border-top:1px solid #51586a;font-size:.85rem}
+.sign-form{padding:clamp(26px,4vw,64px);display:flex;flex-direction:column;align-items:start}.back-project{font-size:.9rem;text-decoration:none;color:#504e72}.back-project::before{content:"‹";margin-right:7px;font-size:1.2em}
+.sign-block{width:min(100%,385px);margin:auto;align-self:center;padding:40px 0}.sign-block h2{font-size:clamp(2rem,3vw,3rem);letter-spacing:-.05em;margin-bottom:8px}.sign-block>p,.sign-foot{color:#585d70;font-size:.94rem}.sign-block form{margin-top:30px}.sign-block label{display:block;font-weight:650;margin-top:18px}
+.sign-block input:not([type=hidden]){margin-top:6px;width:100%;height:50px;background:#fff;border:1px solid #969aac;border-radius:7px;padding:10px;color:#212539}
+.sign-submit,.connected #workspace #go{min-height:44px;background:#5148a5;color:white;border:0;border-radius:6px;font-weight:650;cursor:pointer}.sign-submit{width:100%;margin:13px 0;padding:13px}.sign-submit:hover,.connected #workspace #go:hover{background:#41388e}
+.sign-foot{margin-top:14px}.login-alert:not(:empty){margin-top:12px;color:#993b23}.sign-form footer{width:100%;display:flex;justify-content:space-between;color:#63697c;padding:0}
+body.connected{background:#f2f3f7;color:#202638;--line:#d7d9e3;--blue:#4c4293;--ink:#1e273a;--muted:#626a7c}
+.connected>header,.connected .hero,.connected>footer{display:none}.connected .wrap#top{margin:0 0 0 224px;width:auto;padding:38px clamp(22px,3.6vw,70px) 50px;max-width:1880px}
+#deskRail{position:fixed;inset:0 auto 0 0;width:224px;background:#1a2238;color:#fff;padding:34px 16px 18px;display:flex;flex-direction:column;z-index:2}
+.rail-brand{font-size:21px;gap:4px;padding:0 5px;white-space:nowrap}#deskRail nav{display:grid;gap:5px;margin-top:56px}
+#deskRail nav button{display:flex;align-items:center;text-align:left;gap:14px;background:transparent;border:0;border-radius:6px;color:#bcc2d4;padding:12px 16px;font-weight:600}
+#deskRail nav i{font:normal 21px/1 "Segoe UI",sans-serif;width:22px;text-align:center}#deskRail nav button:hover{background:#27324a;color:#fff}#deskRail nav button[aria-current=page]{background:#383b61;color:white;box-shadow:inset 3px 0 #b7abff}
+.rail-account{margin-top:auto;display:flex;align-items:center;gap:10px;padding:18px 2px 4px;border-top:1px solid #3c455c;min-width:0}.rail-account>div{min-width:0}.rail-account strong{overflow-wrap:anywhere;font-size:.93rem}.rail-account small{color:#acb5ca;font-size:.75rem}
+.avatar{width:34px;height:34px;flex:none;display:grid;place-items:center;background:#c5bff1;border-radius:50%;color:#37305f;font-weight:bold}
+#exitForm{margin-left:auto}#exitForm button{background:transparent;border:0;color:#d9daef;font-size:.82rem;white-space:nowrap}
+#deskHead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 27px}.bread{font-size:.83rem;color:#686e80;margin-bottom:9px}.bread span:first-child{padding:0 5px;color:#8c91a0}
+#paneTitle{font-size:clamp(1.9rem,3vw,3rem);letter-spacing:-.055em;font-weight:650}.systemState{display:flex;align-items:center;gap:7px;color:#3b665d;font-size:.85rem}.systemState::before{content:"";width:8px;height:8px;border-radius:50%;background:#4e8b78}
+.connected:not([data-pane=guide]) .method,.connected:not([data-pane=guide]) .columns,.connected:not([data-pane=guide]) #inputExample,.connected:not([data-pane=guide]) #demo{display:none}
+.connected #workspace{padding:0;margin:0;background:transparent;color:#242a3c;border:0}.desk-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(245px,.85fr);gap:22px;align-items:start}
+.upload-sheet,#resultsBox{background:#fff;border:1px solid #d9dbe5;border-radius:10px}.upload-sheet{padding:clamp(16px,2.1vw,32px);min-width:0}.sheet-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:20px}.sheet-top h2{margin:0;font-size:1.24rem}.sheet-top>span{font-size:.77rem;color:#72778b}
+.task-name{display:flex;gap:6px;align-items:baseline;font-weight:600;font-size:.92rem}.task-name small{font-size:.76rem}.connected #workspace small,.connected #workspace .sub,.connected #workspace .inputHint,.connected #elapsed{color:#606a7b}
+#caseTitle{width:100%;border:1px solid #b8bdcc;border-radius:5px;padding:9px 11px;margin:6px 0 14px;background:white;color:#242a3c}
+.connected #workspace .inputs{grid-template-columns:1fr;gap:0;border:1px solid #d0d2e0;border-radius:8px;overflow:hidden}
+.connected #workspace .inputs label{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;position:relative;background:#fbfbfe;color:#252a40;border:0;border-radius:0;padding:12px 16px}
+.connected #workspace .inputs label+label{border-top:1px solid #dddfea}.connected #workspace .inputs label small{grid-area:2/1;font-size:.78rem}.connected #workspace .pickLine{grid-area:1/2/3/3;flex-direction:row-reverse;margin:0;max-width:230px}
+.connected .pickedName{color:#656982;max-width:140px;text-align:right}.connected .pickAction{color:#453b89;background:#eeedf8;border:1px solid #cbc6e7}
+.connected #workspace .inputs label:hover,.connected #workspace .inputs label.over,.connected #workspace .inputs label:focus-within{background:#f1effa}
+.connected #workspace #editSource{color:#55499e}.connected #workspace .models{gap:9px}.connected #workspace .models label{background:white;border:1px solid #c7cad7;color:#252a40;padding:12px;gap:6px}
+.connected #workspace .models label:has(:checked){background:#f3f1fb;border-color:#776ab1}.connected #workspace input[type=radio],#keepResult{accent-color:#5749a1}
+.connected #workspace #editor{background:#f6f6fa;border:1px solid #d9dce4;margin-top:18px}.connected #workspace #go{padding:11px 22px}
+#keepRow{display:flex;gap:7px;align-items:center;font-size:.9rem}#expiryHint{font-size:.78rem}.connected #result{border-top:1px solid #d7d9e2;padding-top:16px}.task-heading h3{font-size:1.13rem;margin:2px 0}
+#taskTrack{display:flex;gap:4px;padding:0;list-style:none;margin:14px 0;font-size:.78rem;color:#697082}
+#taskTrack li{flex:1;border-top:4px solid #e0e2eb;padding-top:4px}#taskTrack li.passed{border-color:#a8a1cf}#taskTrack li.now{border-color:#52469e;color:#433685;font-weight:bold}
+#scanPanel{background:#1a2238;color:white;border-radius:9px;overflow:hidden;padding:19px 16px}#scanPanel .sheet-top{margin-bottom:12px}#scanPanel .sheet-top>span,#scanPanel p{color:#c3c9db}
+#scanPanel figure{background:#101624;border-radius:5px;overflow:hidden}#scanPanel .viewBar{display:none}#scanPanel figcaption{color:#d0d6e2;gap:4px;flex-wrap:wrap}#scanPanel figcaption a{display:none}
+.scan-caption{padding:19px 0}.scan-caption p{font-size:.86rem}#toLibrary{width:100%;background:#303b54;border-color:#50607a;color:#e9ecf4}
+#resultsBox{padding:clamp(16px,2vw,30px)}.archive-tools,.record,.record-actions{display:flex;align-items:center;gap:12px}.archive-tools{justify-content:space-between;flex-wrap:wrap}
+.archive-tools [role=group]{display:flex;gap:3px;background:#f0f1f6;border-radius:6px;padding:3px}.archive-tools button,.quiet{border:0;background:transparent;color:#525b70;padding:6px 10px;border-radius:4px}
+.archive-tools [aria-pressed=true]{background:white;color:#453a8c;box-shadow:0 1px 4px #27223f25}.archive-tools .refresh{border:1px solid #c9cbd6}
+#archiveStatus{margin:15px 0;color:#586477;font-size:.86rem}.record{border-top:1px solid #d9dce5;padding:15px 0;display:grid;grid-template-columns:minmax(120px,1.6fr) minmax(100px,1fr) minmax(130px,auto)}
+.record h3{margin:0;font-size:1rem;overflow-wrap:anywhere}.record-meta,.record-files small{font-size:.8rem;color:#636b7d}.record-state{font-size:.84rem;font-weight:650}.record-state.done{color:#296750}.record-state.error{color:#a1462d}
+.record-actions{gap:3px;flex-wrap:wrap}.record-download{font-size:.88rem;font-weight:650;color:#483b91}.quiet{font-size:.82rem}.quiet:hover{text-decoration:underline}.record-files small{margin-top:3px}
+@media(max-width:1100px){#deskRail{width:190px}.connected .wrap#top{margin-left:190px;padding:25px 20px}.desk-layout{gap:14px;grid-template-columns:minmax(0,1.5fr) minmax(200px,.78fr)}.rail-brand{font-size:18px}.connected #workspace .pickLine{display:block}.connected .pickedName{display:block;font-size:.7rem}.record{grid-template-columns:1.4fr .8fr 1fr}}
+@media(max-width:800px){.sign-shell{grid-template-columns:1fr}.sign-figure{padding:20px 24px;display:grid;grid-template-columns:1fr .8fr;gap:4px 12px}.sign-title{margin:10px 0 0}.sign-brand{font-size:18px}.sign-title p{font-size:.81rem}.sign-title h1{font-size:32px}.sign-figure figure{grid-area:1/2/3/3;margin:auto;padding:0}.sign-figure figcaption{display:none}.sign-form{padding:20px 24px}.sign-block{padding:24px 0}.sign-shell{min-height:100svh;grid-template-rows:auto 1fr}
+#deskRail{width:100%;position:static;display:grid;grid-template-columns:1fr auto;gap:14px;padding:15px 16px 8px}.rail-account{grid-area:1/2;border:0;margin:0;padding:0;gap:6px}.rail-account small{display:none}.avatar{width:26px;height:26px}.rail-brand{font-size:17px}
+#deskRail nav{grid-column:1/-1;display:flex;margin:0;gap:4px}#deskRail nav button{padding:7px 12px;gap:4px;font-size:.85rem}#deskRail nav i{font-size:17px;width:17px}
+.connected .wrap#top{margin:0;padding:21px 14px;width:100%}#deskHead{margin-bottom:16px}.desk-layout{grid-template-columns:1fr}#scanPanel{max-width:480px}#paneTitle{font-size:1.85rem}.record{grid-template-columns:1fr auto}.record-actions{grid-column:1/-1}.sign-form footer{margin-top:14px}}
+@media(max-width:420px){.connected .systemState{font-size:.72rem}.connected #workspace .models{grid-template-columns:1fr}.connected #workspace .pickLine{max-width:110px}.connected #workspace .inputs label{padding:10px}.record{gap:8px}.sign-figure figure{width:100%}}
+
+#taskDetail{background:#fff;border:1px solid #d8dce5;border-radius:10px;padding:clamp(18px,3vw,40px);max-width:1100px}
+.detail-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.detail-top h2{color:#515769;font-size:1.05rem;margin:0}
+#taskDetail #result{border:0;margin-top:24px;padding:0}#taskDetail .task-heading small{display:none}#taskDetail .task-heading h3{font-size:clamp(1.35rem,3vw,2rem);margin:0 0 20px;overflow-wrap:anywhere}
+#taskDetail #taskTrack{margin:22px 0}#taskDetail #download{background:#5148a5}#taskDetail #clear{background:white;color:#594b67;border-color:#cac9d6}
+#taskFacts{display:flex;gap:clamp(12px,5vw,75px);flex-wrap:wrap;margin-top:24px;border-top:1px solid #d7d9e2;padding-top:16px}
+#taskFacts dt{font-size:.78rem;color:#697084}#taskFacts dd{font-size:.91rem;color:#30354b;margin:3px 0}
+.sign-title h1 span{color:#d1c9fb}.sign-page :focus-visible,.connected :focus-visible{outline-color:#8575c5}

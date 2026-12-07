@@ -431,14 +431,14 @@ async function post(path,body){
   const r=await fetch(path,{method:'POST',headers:{'X-QSM':'workstation'},body});
   const data=await r.json();if(!r.ok)throw Error(data.error||'请求未能完成。');return data;
 }
-function info(msg){$('result').hidden=false;$('progress').textContent=msg;}
+function info(msg){$('result').hidden=false;$('progress').textContent=msg;taskStep(msg);}
 async function poll(){
   clearTimeout(timer);const requested=job;if(!requested)return;
   try{
     const r=await fetch('/api/'+requested+'/status',{cache:'no-store'});if(job!==requested)return;if(r.status===404){info('任务已过期或已删除。');$('go').disabled=false;$('clear').hidden=true;return;}
-    if(!r.ok)throw Error('暂时无法读取任务。');
+    if(r.status===401&&online){location.assign('/login');return;}if(!r.ok)throw Error('暂时无法读取任务。');
     const d=await r.json();if(job!==requested)return;info(d.error||d.stage);
-    if(d.done||d.error){$('go').disabled=false;$('clear').hidden=false;
+    if(d.done||d.error){refreshHistory().catch(()=>{});$('go').disabled=false;$('clear').hidden=false;
       if(d.done){$('download').href='/api/'+job+'/qsm.nii';$('download').hidden=false;
         $('elapsed').textContent='预处理 '+fmt(d.pre)+' · 反演进程（含加载和写盘） '+fmt(d.inversion)+' · 完整处理 '+fmt(d.total);}
       return;
@@ -449,7 +449,7 @@ async function poll(){
 $('study').onsubmit=async e=>{
   e.preventDefault();if(uploading)return;
   $('elapsed').textContent='';$('download').hidden=$('clear').hidden=true;$('go').disabled=true;
-  uploading=true;job=null;sessionStorage.removeItem('qsm-task');
+  uploading=true;clearTimeout(timer);job=null;sessionStorage.removeItem('qsm-task');$('activeTitle').textContent=$('caseTitle').value.trim()||'本次重建';
   try{
     const m=$('mag').files[0],ph=$('ph').files[0],source=$('params').files[0];
     if(!m||!ph||!source)throw Error('请选择幅度图、相位图和参数文件。');
@@ -459,38 +459,139 @@ $('study').onsubmit=async e=>{
     if(phHead.dims.some((v,i)=>v!==imageHeader.dims[i]))throw Error('两份 NIfTI 的矩阵或回波数不一致。');
     const files=[m,ph,normalizedMat()];
     if(!files.slice(0,2).every(f=>/\.nii(\.gz)?$/i.test(f.name))||!files[2].name.toLowerCase().endsWith('.mat'))throw Error('请选择两份 NIfTI 和一份 MAT 文件。');
-    job=(await post('/api/new')).id;
+    const title=$('caseTitle').value.trim(),model=document.querySelector('[name=model]:checked').value,keep=online&&$('keepResult').checked;
+    job=(await post('/api/new',online?JSON.stringify({title,keep:$('keepResult').checked}):undefined)).id;
+    showDetail({title:title||'重建任务 '+job.slice(-6).toUpperCase(),created:Date.now()/1000,model,keep});
     for(const [i,key] of ['mag','ph','params'].entries()){
       info('正在传输 '+key+' 到工作站…');
       const ext=key==='params'?'.mat':files[i].name.toLowerCase().endsWith('.gz')?'.nii.gz':'.nii';
       await uploadFile('/api/'+job+'/'+key+ext,files[i],key);
     }
-    await post('/api/'+job+'/run',JSON.stringify({model:document.querySelector('[name=model]:checked').value}));
+    await post('/api/'+job+'/run',JSON.stringify({model}));
+    rememberLocal({id:job,title:$('activeTitle').textContent,model,created:Math.floor(Date.now()/1000),status:'queued'});
     sessionStorage.setItem('qsm-task',job);refreshHistory().catch(()=>{});await poll();
   }catch(err){
     if(job){await post('/api/'+job+'/clear').catch(()=>{});job=null;}
+    if(!job&&pane!=='task'){$('workspace').querySelector('.upload-sheet').append($('result'));}
     info(err.message);$('go').disabled=false;
-  }finally{uploading=false;}
+  }finally{uploading=false;if(pane==='compose')$('go').disabled=false;renderRows();}
 };
-$('clear').onclick=async()=>{if(job){try{await post('/api/'+job+'/clear');}catch(e){info(e.message);return;}}
-  sessionStorage.removeItem('qsm-task');job=null;refreshHistory().catch(()=>{});$('result').hidden=true;$('go').disabled=false;};
-async function refreshHistory(){
-  if(location.hostname!=='desktop-vgno2o1-1.tail9508d8.ts.net')return;
-  const resp=await fetch('/api/mine',{cache:'no-store'});
-  if(!resp.ok)return;
-  const data=await resp.json(),select=$('pastJobs');
-  select.replaceChildren();
-  for(const [i,token] of data.jobs.entries()){
-    const opt=document.createElement('option');opt.value=token;
-    const stamp=data.dates?.[token];opt.textContent=(stamp?new Date(stamp*1000).toLocaleString('zh-CN'):(i===0?'最近一次':'较早任务'))+' · '+token.slice(-8);select.append(opt);
+let records=[],filter='all',limit=12,pane='compose',removeId=null,account=null;
+const online=location.hostname==='desktop-vgno2o1-1.tail9508d8.ts.net';
+const states={upload:'上传中',queued:'排队中',running:'重建中',done:'已完成',error:'失败',expired:'文件已清理'};
+const paneNames={compose:'新建重建',library:'我的结果箱',guide:'使用手册',task:'任务详情'};
+function activate(next){
+  if(!Object.hasOwn(paneNames,next))next='compose';
+  if(next==='task'&&!job)next='library';
+  pane=next;document.body.dataset.pane=next;$('paneTitle').textContent=$('breadName').textContent=paneNames[next];
+  $('taskDetail').hidden=next!=='task';$('resultsBox').hidden=next!=='library';$('workspace').hidden=next!=='compose';
+  for(const btn of $('deskRail').querySelectorAll('[data-pane]')){
+    if(btn.dataset.pane===(next==='task'?'library':next))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
   }
-  $('history').hidden=!data.jobs.length;
+  if(next==='compose'&&!uploading){$('go').disabled=false;}
+  if(next==='library')refreshHistory().catch(showArchiveError);
 }
-$('reopen').onclick=()=>{
-  const selected=$('pastJobs').value;if(!selected||uploading)return;
-  clearTimeout(timer);job=selected;sessionStorage.setItem('qsm-task',job);
-  $('elapsed').textContent='';$('download').hidden=$('clear').hidden=true;$('go').disabled=true;poll();
+function navigate(next){
+  if(location.hash==='#'+next)activate(next);else location.hash=next;
+  window.scrollTo({top:0,behavior:'instant'});
+}
+for(const btn of document.querySelectorAll('[data-pane]'))btn.onclick=()=>navigate(btn.dataset.pane);
+window.addEventListener('hashchange',()=>{if(document.body.classList.contains('connected')&&Object.hasOwn(paneNames,location.hash.slice(1)))activate(location.hash.slice(1));});
+$('returnBox').onclick=()=>navigate('library');
+$('toLibrary').onclick=()=>navigate('library');
+function showArchiveError(){$('archiveStatus').textContent='暂时无法读取任务记录，请点击刷新。';}
+function localList(){
+  try{return JSON.parse(localStorage.getItem('condflow-local-results')||'[]');}catch{return [];}
+}
+function rememberLocal(entry){
+  if(online)return;
+  const rows=localList().filter(r=>r.id!==entry.id);
+  localStorage.setItem('condflow-local-results',JSON.stringify([entry,...rows]));
+}
+function stateOf(d){return d.error?'error':d.done?'done':d.stage?.includes('排队')?'queued':'running';}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function renderRows(){
+  const rows=$('archiveRows');rows.replaceChildren();
+  const visible=records.filter(r=>filter==='all'||(filter==='active'?['queued','running','upload'].includes(r.status):r.status==='done'));
+  $('archiveStatus').textContent=visible.length?'共 '+visible.length+' 项任务':filter==='all'?'结果箱里还没有任务。提交一次重建后，可以在这里查看进度并下载 QSM。':'当前筛选下没有任务。';
+  $('moreRows').hidden=visible.length<=limit;
+  for(const r of visible.slice(0,limit)){
+    const row=el('article','record'),main=el('div','record-name'),meta=el('p','record-meta');
+    const when=new Date(r.created*1000).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+    main.append(el('h3','',r.title));meta.textContent=[when,r.model==='teacher'?'D48 教师':r.model==='current'?'R1 蒸馏':null,r.total!=null?'用时 '+fmt(r.total):null].filter(Boolean).join('　');main.append(meta);
+    const status=el('span','record-state '+r.status,states[r.status]||r.status);
+    const data=el('div','record-files');data.append(status);
+    if(r.ready)data.append(el('small','',r.saved?'保留至删除':'临时文件 · 约 24 小时'));
+    if(r.stage&&['running','error'].includes(r.status))data.append(el('small','',r.stage));
+    const actions=el('div','record-actions');
+    if(r.ready){const a=el('a','record-download','下载 QSM');a.href='/api/'+r.id+'/qsm.nii';a.download='qsm.nii';actions.append(a);}
+    if(['queued','running','done','error'].includes(r.status)){
+      const inspect=el('button','quiet','查看进度');inspect.disabled=uploading;inspect.onclick=()=>openRecord(r);actions.append(inspect);
+    }
+    if(['expired','error','done'].includes(r.status)){
+      const del=el('button','quiet','删除');del.onclick=()=>askRemove(r.id);actions.append(del);
+    }
+    row.append(main,data,actions);rows.append(row);
+  }
+}
+$('refreshBox').onclick=()=>refreshHistory().catch(showArchiveError);
+$('moreRows').onclick=()=>{limit+=12;renderRows();};
+for(const btn of document.querySelectorAll('[data-filter]'))btn.onclick=()=>{
+  filter=btn.dataset.filter;limit=12;
+  for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b===btn));
+  renderRows();
 };
+let archiveTick=0;
+async function refreshHistory(){
+  const seq=++archiveTick;let items;
+  if(online){
+    const r=await fetch('/api/mine',{cache:'no-store'});
+    if(r.status===401){location.assign('/login');return;}
+    if(!r.ok)throw Error('结果箱暂时无法读取');
+    items=(await r.json()).items;
+    if(!Array.isArray(items))throw Error('工作站正在更新');
+  }else{
+    const list=localList();
+    items=await Promise.all(list.map(async row=>{
+      const r=await fetch('/api/'+row.id+'/status',{cache:'no-store'});
+      if(r.status===404)return {...row,status:'expired',ready:false};
+      if(!r.ok)return row;
+      const d=await r.json();return {...row,...d,status:stateOf(d),ready:!!d.done};
+    }));
+  }
+  if(seq!==archiveTick)return;records=items;renderRows();
+}
+function showDetail(row){
+  $('activeTitle').textContent=row.title;
+  $('detailModel').textContent=row.model==='teacher'?'D48 教师':row.model==='current'?'R1 蒸馏':'历史任务未记录';
+  $('detailDate').textContent=row.created?new Date(row.created*1000).toLocaleString('zh-CN',{hour12:false}):'—';
+  $('detailKeep').textContent=row.keep?'最终 QSM 保留至删除':'影像约 24 小时';
+  $('detailMount').append($('result'));$('result').hidden=false;navigate('task');
+}
+function openRecord(row){
+  if(uploading)return;
+  clearTimeout(timer);job=row.id;sessionStorage.setItem('qsm-task',job);$('activeTitle').textContent=row.title;
+  $('download').hidden=$('clear').hidden=true;$('elapsed').textContent='';$('go').disabled=true;
+  showDetail(row);poll();
+}
+function askRemove(id){if(!id)return;$('removeDialog').querySelector('p').textContent='该任务的影像、已保存的 QSM 和结果箱记录将一并删除。';removeId=id;$('removeDialog').showModal();}
+$('cancelRemove').onclick=()=>$('removeDialog').close();
+$('confirmRemove').onclick=async()=>{
+  const id=removeId;if(!id)return;$('confirmRemove').disabled=true;
+  try{
+    if(online||!localList().some(r=>r.id===id)||!records.some(r=>r.id===id&&r.status==='expired'))await post('/api/'+id+'/clear');
+    if(!online)localStorage.setItem('condflow-local-results',JSON.stringify(localList().filter(r=>r.id!==id)));
+    if(job===id){job=null;clearTimeout(timer);sessionStorage.removeItem('qsm-task');$('result').hidden=true;$('go').disabled=false;}
+    await refreshHistory();$('removeDialog').close();if(pane==='task'&&!job)navigate('library');
+  }catch(err){$('removeDialog').querySelector('p').textContent=err.message;}finally{$('confirmRemove').disabled=false;}
+};
+$('clear').onclick=()=>askRemove(job);
+function taskStep(msg){
+  const step=/完成/.test(msg)?4:/反演|写入/.test(msg)?3:/分割|拟合|检查输入|背景场|局部场|定向/.test(msg)?2:/排队/.test(msg)?1:/上传|传输|重传/.test(msg)?0:-1;
+  $('taskTrack').hidden=step<0;
+  [...$('taskTrack').children].forEach((li,i)=>li.className=i===step?'now':i<step?'passed':'');
+}
+
 async function connect(){
   if(location.hostname.endsWith('github.io')||location.protocol==='file:')return;
   let service;try{const r=await fetch('/api/health',{cache:'no-store'});service=await r.json();if(!service.ready)return;}catch{return;}
@@ -499,6 +600,18 @@ async function connect(){
   $('workspace').hidden=false;$('entry').href='#workspace';$('entry').textContent='选择影像文件 ↓';
   $('entryHelp').textContent='本工作站接收影像。可下载后立即删除任务，运行期间关闭浏览器不会中止重建。';
   document.body.classList.add('connected');$('result').before($('editor'));
-  refreshHistory().catch(()=>{});if(job){$('go').disabled=true;poll();}
+  $('scanHolder').append(document.querySelector('.hero figure'));
+  if(online){
+    const a=await fetch('/api/account',{cache:'no-store'});if(a.status===401){location.assign('/login');return;}
+    if(!a.ok)return;account=(await a.json()).username;
+    $('exitForm').hidden=$('keepRow').hidden=false;
+    $('exitForm').addEventListener('submit',()=>sessionStorage.removeItem('qsm-task'));
+  }
+  if(!online)$('identityLabel').textContent='单用户模式';
+  $('identityName').textContent=account||'本机工作站';$('avatar').textContent=(account||'本').slice(0,1).toUpperCase();
+  $('deskRail').hidden=$('deskHead').hidden=false;
+  activate(location.hash.slice(1));
+  refreshHistory().then(()=>{if(job){const r=records.find(r=>r.id===job);if(r){if(location.hash==='#task')showDetail(r);else $('activeTitle').textContent=r.title;poll();}else{job=null;sessionStorage.removeItem('qsm-task');}}}).catch(showArchiveError);
+  setInterval(()=>{if(document.visibilityState==='visible'&&pane==='library')refreshHistory().catch(showArchiveError);},15000);
 }
 connect();
