@@ -1,5 +1,23 @@
 'use strict';
 const $=id=>document.getElementById(id);
+for(const input of document.querySelectorAll('.inputs input[type=file]')){
+  const card=input.closest('label'),caption=card.querySelector('.pickedName'),action=card.querySelector('.pickAction');
+  const update=()=>{
+    const file=input.files[0];
+    action.textContent=file?'更换文件':'选择文件';
+    caption.textContent=file?.name||'或拖入此处';
+    card.classList.toggle('picked',Boolean(file));
+  };
+  input.addEventListener('change',update);
+  card.addEventListener('dragover',event=>{event.preventDefault();card.classList.add('over');});
+  card.addEventListener('dragleave',()=>card.classList.remove('over'));
+  card.addEventListener('drop',event=>{
+    event.preventDefault();card.classList.remove('over');
+    const incoming=event.dataTransfer.files;
+    if(incoming.length!==1){caption.textContent='每个位置请选择一个文件';return;}
+    input.files=incoming;input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+}
 const atlas=new Image();
 atlas.onload=()=>{
   const canvas=$('slicepair'),ctx=canvas.getContext('2d');
@@ -31,9 +49,10 @@ async function header(file){
   let used=0;
   try{while(used<348){const {done,value}=await reader.read();if(done)throw Error();const n=Math.min(value.length,348-used);bytes.set(value.slice(0,n),used);used+=n;}}finally{reader.cancel().catch(()=>{});}
   const view=new DataView(bytes.buffer), le=view.getInt32(0,true)===348;
-  if(view.getInt32(0,le)!==348||view.getInt16(40,le)!==4)throw Error();
+  if(view.getInt32(0,le)!==348||view.getInt16(40,le)!==4)throw Error('请选择同次扫描的四维多回波 NIfTI。');
   const dims=[0,1,2,3].map(i=>view.getInt16(42+2*i,le));
   const spacing=[0,1,2].map(i=>Number(view.getFloat32(80+4*i,le).toFixed(5)));
+  if(dims.some(v=>v<1)||spacing.some(v=>!Number.isFinite(v)||v<=0))throw Error('NIfTI 网格无效。');
   return {dims,spacing,b0:direction(view,le,spacing)};
 }
 $('mag').onchange=async()=>{
@@ -83,7 +102,9 @@ async function classicMat(file){
         await elements(flat,depth+1);
       }else if(e.type===14){
         const flags=tag(e.b,0),dims=tag(e.b,flags.next),name=tag(e.b,dims.next),k=decode(name.b);
-        if(names.has(k)){const f=DV(flags.b).getUint32(0,le);if(f&2048)throw Error('不支持复数采集参数。');put(k,vals(tag(e.b,name.next),(f&255)===4));}
+        const f=DV(flags.b).getUint32(0,le),kind=f&255,shape=vals(dims,false);
+        const extra=extraKey(k)&&kind>=6&&kind<=15&&!(f&2048)&&shape.filter(x=>x>1).length<=1&&shape.reduce((n,x)=>n*x,1)<=32;
+        if(names.has(k)||guessField(k)||extra){if(f&2048)throw Error('不支持复数采集参数。');put(k,vals(tag(e.b,name.next),(f&255)===4));}
       }
     }
   }
@@ -95,13 +116,20 @@ async function classicMat(file){
       le=v.getUint32(pos,true)<1000;const m=v.getUint32(pos,le),t=[9,7,5,3,4,2][Math.floor(m/10)%10],count=v.getUint32(pos+4,le)*v.getUint32(pos+8,le),nl=v.getUint32(pos+16,le);
       if(!t||m>1052||v.getUint32(pos+12,le)!==0||nl<2||nl>128)throw Error('请选择常规采集参数 MAT。');
       const begin=pos+20+nl,end=begin+count*types[t][1];if(end>bytes.length)throw Error('MAT 文件数据不完整。');
-      const k=decode(bytes.subarray(pos+20,begin));if(names.has(k))put(k,vals({type:t,b:bytes.subarray(begin,end)},m%10===1));
+      const k=decode(bytes.subarray(pos+20,begin));if(names.has(k)||guessField(k)||(extraKey(k)&&count<=32&&m%10===0&&(v.getUint32(pos+4,le)===1||v.getUint32(pos+8,le)===1)))put(k,vals({type:t,b:bytes.subarray(begin,end)},m%10===1));
       pos=end;
     }
   }
   const d={format:'MAT',notes:[]},one=k=>out[k]?.[0];
-  d.spacing=out.voxel_size_mm||out.vox||out.voxel_size||out.resolution;d.b0=out.zprjs||out.z_prjs;
-  d.hz=one('center_frequency_Hz');d.field=one('B0_T')??one('B0');d.unit=out.phase_unit;d.sign=one('phase_sign');d.fat=one('fat_suppressed');d.echoes=one('nEcho');d.example=one('example_only')===1;
+  function consistent(keys){
+    const found=keys.filter(k=>Object.hasOwn(out,k));
+    if(!found.length)return undefined;
+    const first=out[found[0]];
+    if(found.some(k=>JSON.stringify(out[k])!==JSON.stringify(first)))throw Error('MAT 字段冲突，请核对 '+found.join(' / ')+'。');
+    return first;
+  }
+  d.spacing=consistent(['voxel_size_mm','vox','voxel_size','resolution']);d.b0=consistent(['zprjs','z_prjs']);
+  d.hz=one('center_frequency_Hz');d.field=consistent(['B0_T','B0'])?.[0];d.unit=out.phase_unit;d.sign=one('phase_sign');d.fat=one('fat_suppressed');d.echoes=one('nEcho');d.example=one('example_only')===1;
   const tes=[];if(out.TE_ms)tes.push(out.TE_ms);if(out.TE_s)tes.push(out.TE_s.map(v=>1000*v));
   if(out.TE){
     let unit=out.TE_unit;
@@ -110,9 +138,117 @@ async function classicMat(file){
   }
   if(tes.some(v=>v.length!==tes[0].length||v.some((x,i)=>Math.abs(x-tes[0][i])>1e-6)))throw Error('多组 TE 不一致。');
   d.te=tes[0];if(d.te&&Math.min(...d.te)<.05){d.te=undefined;d.notes.push('首个 TE 小于 0.05 ms，请核对原始单位。');}
-  if(!d.te&&!d.spacing&&!d.field&&!d.b0&&!d.hz)throw Error('未找到可用的顶层采集参数；嵌套 MAT 请在新版工作站导入。');
+  d.candidates=Object.fromEntries(Object.entries(out).filter(([k])=>!names.has(k)&&guessField(k)||(k==='TE'&&!d.te&&!d.notes.some(x=>x.includes('0.05')))));
+  d.extraFields=Object.fromEntries(Object.entries(out).filter(([k,v])=>!names.has(k)&&!guessField(k)&&Array.isArray(v)).slice(0,32));
+  if(!Object.keys(d.extraFields).length&&!Object.keys(d.candidates).length&&!d.te&&!d.spacing&&!d.field&&!d.b0&&!d.hz)throw Error('未找到可用的顶层采集参数；嵌套 MAT 请在新版工作站导入。');
   return d;
 }
+
+const mappingTargets = {
+  teMs:['回波时间 TE · 原单位 ms','te',1], teSec:['回波时间 TE · 原单位 s','te',1000],
+  teUs:['回波时间 TE · 原单位 µs','te',0.001], spacing:['体素尺寸 · mm','spacing',1],
+  b0:['B0 方向 · 原图像三轴单位向量','b0',1], field:['磁场强度 · T','field',1],
+  hz:['中心频率 · 原单位 Hz','hz',1], mhz:['中心频率 · 原单位 MHz','hz',1e6],
+  unit:['相位单位 · rad 或 deg','unit',1], sign:['相位符号 · +1 或 −1','sign',1],
+  fat:['抑脂状态 · 0 或 1','fat',1], echoes:['回波数','echoes',1]
+};
+function extraKey(k){
+  return /^[a-z][a-z0-9_]{0,62}$/i.test(k)&&!/patient|subject|birth|date|time.?stamp|identifier|accession|name|^id$/i.test(k);
+}
+function guessField(name){
+  const k=name.toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(/^(?:te|echotimes?|echotiming)(?:ms|msec)$/.test(k))return 'teMs';
+  if(/^(?:te|echotimes?|echotiming)[_ ]s$/i.test(name)||/^(?:te|echotimes?|echotiming)(?:sec|seconds)$/.test(k)||k==='tes')return 'teSec';
+  if(/^(?:te|echotimes?|echotiming)us$/.test(k))return 'teUs';
+  if(/^(?:te|echotimes?|echotiming)$/.test(k))return 'askTe';
+  if(/^(?:voxel|vox|pixel)(?:size|sizes|spacing|dim|dims|dimension|dimensions|resolution)(?:mm)?$/.test(k))return 'spacing';
+  if(/^(?:b0(?:direction|dir|orientation|vector)|zprojections?|zprojs?|zprjs?)$/.test(k))return 'b0';
+  if(/^(?:b0t|(?:b0|field|magneticfield)(?:strengtht?|tesla))$/.test(k))return 'field';
+  if(/^(?:center|central|centre|imaging|larmor|resonance)frequency/.test(k))return k.endsWith('mhz')?'mhz':k.endsWith('hz')?'hz':'askHz';
+  if(/^phaseunits?$/.test(k))return 'unit';
+  if(/^phase(?:sign|polarity)$/.test(k))return 'sign';
+  if(/^fat(?:sat|suppression|suppressed)$/.test(k))return 'fat';
+  if(k==='echocount')return 'echoes';
+  return '';
+}
+function mapValue(key,raw){
+  const [,target,factor]=mappingTargets[key];
+  if(target==='unit'){
+    const val=String(raw).toLowerCase().trim();
+    if(['rad','radian','radians'].includes(val))return 'rad';
+    if(['deg','degree','degrees'].includes(val))return 'deg';
+    throw Error('相位单位需为 rad 或 deg。');
+  }
+  if(!Array.isArray(raw)||!raw.every(Number.isFinite))throw Error('此字段需要数值。');
+  const a=raw.map(x=>x*factor);
+  if(target==='te'&&a.length>=3&&a.length<=32&&a[0]>=0.05&&a.at(-1)<=500&&a.every((v,i)=>!i||v>a[i-1]))return a;
+  if(target==='spacing'&&a.length===3&&a.every(v=>v>0))return a;
+  if(target==='b0'&&a.length===3&&Math.abs(Math.hypot(...a)-1)<=.001)return a;
+  if(a.length===1){
+    const v=a[0];
+    if(target==='field'&&v*42.57747892>40&&v*42.57747892<350||target==='hz'&&v>40e6&&v<350e6||
+       target==='sign'&&[1,-1].includes(v)||target==='fat'&&[0,1].includes(v)||
+       target==='echoes'&&Number.isInteger(v)&&v>=3&&v<=32)return v;
+  }
+  throw Error('数值的形状、范围或单位与所选参数不符。');
+}
+let pendingMapping=false;
+function reviewFields(d){
+  const rows=$('mapRows');rows.replaceChildren();$('mapError').textContent='';
+  const entries=Object.entries(d?.candidates||{});
+  const extra=$('extraSelect');extra.replaceChildren(new Option('选择 MAT 中的字段',''));
+  for(const k of Object.keys(d?.extraFields||{}))extra.add(new Option(k,k));
+  $('extraBox').hidden=extra.options.length<=1;
+  pendingMapping=entries.length>0;$('reviewButton').hidden=!pendingMapping;
+  if(!pendingMapping){if($('mapDialog').open)$('mapDialog').close();return;}
+  for(const [name,value] of entries){
+    const row=document.createElement('label'),title=document.createElement('strong'),raw=document.createElement('code'),sel=document.createElement('select');
+    title.textContent=name;raw.textContent=Array.isArray(value)?value.map(x=>+x.toPrecision(9)).join(', '):value;
+    const guess=guessField(name);
+    sel.setAttribute('aria-label',name+' 的含义和单位');sel.dataset.source=name;
+    sel.add(new Option(guess==='askTe'?'回波时间 · 请选择原始单位':guess==='askHz'?'中心频率 · 请选择原始单位':'请选择字段含义',''));
+    for(const [key,[label]] of Object.entries(mappingTargets))sel.add(new Option(label,key));
+    sel.add(new Option('忽略此项，保留已有值或手工填写','skip'));
+    sel.value=mappingTargets[guess]?guess:'';
+    row.append(title,raw,sel);rows.append(row);
+  }
+  $('mapDialog').showModal();
+}
+$('reviewButton').onclick=()=>$('mapDialog').showModal();
+$('extraAdd').onclick=()=>{
+  const k=$('extraSelect').value,d=imported;if(!k||!d)return;
+  d.candidates={...d.candidates,[k]:d.extraFields[k]};delete d.extraFields[k];reviewFields(d);
+};
+$('mapLater').onclick=()=>$('mapDialog').close();
+$('mapApply').onclick=()=>{
+  try{
+    const d=imported;if(!d)return;
+    const patch={};
+    for(const sel of $('mapRows').querySelectorAll('select')){
+      const key=sel.value,name=sel.dataset.source;
+      if(!key)throw Error('请确认 '+name+' 的含义和原始单位，或选择忽略。');
+      if(key==='skip')continue;
+      const target=mappingTargets[key][1],value=mapValue(key,d.candidates[name]);
+      const old=patch[target]??d[target];
+      const same=(a,b)=>typeof a==='number'&&typeof b==='number'?Math.abs(a-b)<=1e-7*Math.max(1,Math.abs(a),Math.abs(b)):a===b;
+      if(old!=null&&!(Array.isArray(old)&&Array.isArray(value)?old.length===value.length&&old.every((x,i)=>same(x,value[i])):same(old,value)))
+        throw Error(name+' 与同一参数的另一记录冲突。请选择忽略其中一项，或核对文件后修改。');
+      patch[target]=value;
+    }
+    const checked={...d,...patch};
+    if(checked.field&&checked.hz&&Math.abs(checked.hz/(checked.field*42.57747892e6)-1)>.02)throw Error('场强与中心频率不符，请检查 T、MHz 或 Hz。');
+    if(checked.echoes&&checked.te&&checked.echoes!==checked.te.length)throw Error('记录的回波数与 TE 个数不符，请核对两项。');
+    Object.assign(d,patch);d.candidates={};pendingMapping=false;$('reviewButton').hidden=true;$('mapDialog').close();
+    const f=form.elements;
+    for(const [key,val] of Object.entries(patch)){
+      if(key==='echoes')continue;
+      if(key==='field'||key==='hz'){f.freqtype.value=d.hz!=null?'center_frequency_Hz':'B0_T';f.freq.value=d.hz??d.field;}
+      else f[key].value=Array.isArray(val)?val.map(x=>+x.toPrecision(9)).join(', '):String(val);
+    }
+    describe();$('editor').open=true;$('matmsg').textContent='已按确认结果填写。可在此修改数值，再下载或开始重建。';
+    $('editor').scrollIntoView({block:'start'});
+  }catch(e){$('mapError').textContent=e.message;}
+};
 
 const form=$('protocolForm');
 $('editSource').onclick=()=>{$('editor').open=true;};
@@ -155,7 +291,7 @@ function describe(){
   $('protocolInfo').textContent=msg;
 }
 async function chooseProtocol(file){
-  const rev=++protocolRevision;
+  const rev=++protocolRevision;reviewFields(null);
   imported=null;importFile=file||null;$('matmsg').textContent='';populate({});
   $('sourceStatus').textContent=$('protocolInfo').textContent=file?'正在读取协议…':'';
   if(!file)return;
@@ -168,12 +304,17 @@ async function chooseProtocol(file){
       else{
         const r=await fetch('/api/protocol/mat',{method:'POST',headers:{'X-QSM':'workstation'},body:file});
         if(r.status===404)d=await classicMat(file);
-        else{const v=await r.json();if(!r.ok)throw Error(v.error||'无法解析 MAT。');d=v;}
+        else{
+          const v=await r.json();
+          if(!r.ok)throw Error(v.error||'无法解析 MAT。');
+          d=v;
+        }
       }
     }else throw Error('请选择 .mat 或 Philips .sin。');
     if(rev!==protocolRevision)return;
     imported=d;populate(d);describe();
     if(d.example)throw Error('这是字段示例，请选择本次采集的实际参数。');
+    reviewFields(d);
     if(!d.te||!d.b0||(!d.hz&&!d.field)||!d.unit||d.sign==null||d.fat==null){
       $('editor').open=true;$('protocolInfo').textContent+=' 请在下方采集参数区补齐空项。';
     }
@@ -186,7 +327,7 @@ $('params').onchange=()=>{importPromise=chooseProtocol($('params').files[0]);};
 $('protocolSource').onchange=()=>{
   const file=$('protocolSource').files[0];if(!file)return;
   const dt=new DataTransfer();dt.items.add(file);$('params').files=dt.files;
-  importPromise=chooseProtocol($('params').files[0]);
+  $('params').dispatchEvent(new Event('change',{bubbles:true}));
 };
 $('directionFromHeader').onclick=()=>{
   if(!imageHeader?.b0){$('matmsg').textContent='请先选择含有效 sform 或 qform 的幅度图，或从重建记录填写方向。';return;}
@@ -230,6 +371,7 @@ function readFields(){
   return {TE_ms:te,voxel_size_mm:sp,zprjs:b,[f.get('freqtype')]:[freq],phase_unit:f.get('unit'),phase_sign:[+f.get('sign')],fat_suppressed:[+f.get('fat')]};
 }
 function normalizedMat(){
+  if(pendingMapping){if(!$('mapDialog').open)$('mapDialog').showModal();throw Error('请先确认医院字段的含义和单位。');}
   if(importFile&&!imported)throw Error($('sourceStatus').textContent||'请重新选择参数文件。');
   if(imported?.example)throw Error('请选择本次采集的实际参数。');
   crosscheck(imported,imageHeader);
@@ -356,6 +498,7 @@ async function connect(){
   if(['127.0.0.1','localhost'].includes(location.hostname)&&!service.protocolImport){for(const a of document.querySelectorAll('a[href="hospital_example.mat"],a[href="philips_example.sin"]'))a.href='https://ahang13147.github.io/CondFlow-QSM-Web/'+a.getAttribute('href');}
   $('workspace').hidden=false;$('entry').href='#workspace';$('entry').textContent='选择影像文件 ↓';
   $('entryHelp').textContent='本工作站接收影像。可下载后立即删除任务，运行期间关闭浏览器不会中止重建。';
+  document.body.classList.add('connected');$('result').before($('editor'));
   refreshHistory().catch(()=>{});if(job){$('go').disabled=true;poll();}
 }
 connect();
