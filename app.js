@@ -72,6 +72,22 @@ $('protocolForm').onsubmit=e=>{
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='params.mat';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
   $('matmsg').textContent='已生成。本协议可供相同采集设置重复使用。';
 };
+function upload(path,file,name){
+  return new Promise((resolve,reject)=>{
+    const req=new XMLHttpRequest(),start=performance.now();
+    req.open('POST',path);req.setRequestHeader('X-QSM','workstation');
+    req.upload.onprogress=e=>{
+      if(!e.lengthComputable)return;
+      const pct=Math.floor(100*e.loaded/e.total);
+      const rate=e.loaded/Math.max((performance.now()-start)/1000,.1);
+      const remaining=rate>0&&pct<100?' · 约剩 '+fmt((e.total-e.loaded)/rate):'';
+      info(name+' 上传 '+pct+'%'+remaining);
+    };
+    req.onload=()=>{try{const d=JSON.parse(req.responseText);if(req.status<200||req.status>=300)throw Error(d.error||'上传失败');resolve(d);}catch(e){reject(e);}};
+    req.onerror=()=>reject(Error('上传连接中断，请重新提交。'));
+    req.send(file);
+  });
+}
 async function post(path,body){
   const r=await fetch(path,{method:'POST',headers:{'X-QSM':'workstation'},body});
   const data=await r.json();if(!r.ok)throw Error(data.error||'请求未能完成。');return data;
@@ -102,22 +118,39 @@ $('study').onsubmit=async e=>{
     for(const [i,key] of ['mag','ph','params'].entries()){
       info('正在传输 '+key+' 到工作站…');
       const ext=key==='params'?'.mat':files[i].name.toLowerCase().endsWith('.gz')?'.nii.gz':'.nii';
-      await post('/api/'+job+'/'+key+ext,files[i]);
+      await upload('/api/'+job+'/'+key+ext,files[i],key);
     }
     await post('/api/'+job+'/run',JSON.stringify({model:document.querySelector('[name=model]:checked').value}));
-    sessionStorage.setItem('qsm-task',job);await poll();
+    sessionStorage.setItem('qsm-task',job);refreshHistory().catch(()=>{});await poll();
   }catch(err){
     if(job){await post('/api/'+job+'/clear').catch(()=>{});job=null;}
     info(err.message);$('go').disabled=false;
   }finally{uploading=false;}
 };
 $('clear').onclick=async()=>{if(job){try{await post('/api/'+job+'/clear');}catch(e){info(e.message);return;}}
-  sessionStorage.removeItem('qsm-task');job=null;$('result').hidden=true;$('go').disabled=false;};
+  sessionStorage.removeItem('qsm-task');job=null;refreshHistory().catch(()=>{});$('result').hidden=true;$('go').disabled=false;};
+async function refreshHistory(){
+  if(location.hostname!=='desktop-vgno2o1-1.tail9508d8.ts.net')return;
+  const resp=await fetch('/api/mine',{cache:'no-store'});
+  if(!resp.ok)return;
+  const data=await resp.json(),select=$('pastJobs');
+  select.replaceChildren();
+  for(const [i,token] of data.jobs.entries()){
+    const opt=document.createElement('option');opt.value=token;
+    opt.textContent=(i===0?'最近一次':'较早任务')+' · '+token.slice(-8);select.append(opt);
+  }
+  $('history').hidden=!data.jobs.length;
+}
+$('reopen').onclick=()=>{
+  const selected=$('pastJobs').value;if(!selected||uploading)return;
+  clearTimeout(timer);job=selected;sessionStorage.setItem('qsm-task',job);
+  $('elapsed').textContent='';$('download').hidden=$('clear').hidden=true;$('go').disabled=true;poll();
+};
 async function connect(){
   if(location.hostname.endsWith('github.io')||location.protocol==='file:')return;
   try{const r=await fetch('/api/health',{cache:'no-store'});if(!(await r.json()).ready)return;}catch{return;}
   $('workspace').hidden=false;$('entry').href='#workspace';$('entry').textContent='选择影像文件 ↓';
   $('entryHelp').textContent='本工作站接收影像。可下载后立即删除任务，运行期间关闭浏览器不会中止重建。';
-  if(job){$('go').disabled=true;poll();}
+  refreshHistory().catch(()=>{});if(job){$('go').disabled=true;poll();}
 }
 connect();
