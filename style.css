@@ -88,7 +88,65 @@ body.connected figcaption{flex-wrap:wrap;gap:2px 8px}
     #10182c;
 }
 
+.sign-particles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: paint;
+}
+
+.sign-particles::before,
+.sign-particles::after {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  background-repeat: no-repeat;
+}
+
+.sign-particles::before {
+  background-image:
+    radial-gradient(circle at 7% 23%, #a9edff 0 1.2px, #68bcff47 2.5px, transparent 6px),
+    radial-gradient(circle at 17% 72%, #92ebff 0 1.2px, #549cff42 2.5px, transparent 7px),
+    radial-gradient(circle at 31% 10%, #accbff 0 1px, #719cff4d 2.5px, transparent 5px),
+    radial-gradient(circle at 40% 85%, #adbeff 0 1.2px, #8481fd4d 3px, transparent 7px),
+    radial-gradient(circle at 47% 22%, #7bd8ff 0 1px, #629cfe52 2px, transparent 6px),
+    radial-gradient(circle at 54% 62%, #a3c8ff 0 1px, #659cff3b 2px, transparent 6px),
+    radial-gradient(circle at 70% 15%, #d5e1ff 0 1px, #826ff741 2px, transparent 5px),
+    radial-gradient(circle at 89% 81%, #88ccf4 0 1px, #72b5ff44 2px, transparent 6px),
+    radial-gradient(circle at 95% 29%, #85d4fa 0 1.2px, #619fff3d 2.5px, transparent 6px);
+  opacity: .78;
+  animation: sign-particle-drift 19s ease-in-out infinite alternate;
+}
+
+.sign-particles::after {
+  background-image:
+    radial-gradient(circle at 5% 57%, #80bcef 0 1px, transparent 4px),
+    radial-gradient(circle at 10% 82%, #b8baef 0 1.2px, #8d86ff3b 2.5px, transparent 7px),
+    radial-gradient(circle at 23% 17%, #99deff 0 1px, transparent 4px),
+    radial-gradient(circle at 29% 91%, #95cffc 0 1px, transparent 5px),
+    radial-gradient(circle at 38% 28%, #c5c4ff 0 1px, #928bff4a 2px, transparent 6px),
+    radial-gradient(circle at 45% 72%, #7fd8ff 0 1px, transparent 4px),
+    radial-gradient(circle at 51% 34%, #8aaaff 0 1px, transparent 4px),
+    radial-gradient(circle at 73% 92%, #87a5ec 0 1px, transparent 4px),
+    radial-gradient(circle at 83% 8%, #98b2fa 0 1px, transparent 4px),
+    radial-gradient(circle at 93% 55%, #8dbafb 0 1px, transparent 4px);
+  opacity: .66;
+  animation: sign-particle-drift 27s -9s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes sign-particle-drift {
+  from { transform: translate(-10px, 12px); }
+  to { transform: translate(14px, -14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-particles::before,
+  .sign-particles::after { animation: none; }
+}
+
 .sign-shell {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.23fr) minmax(0, .87fr);
   width: min(100%, 1680px);
@@ -690,13 +748,11 @@ body[data-workstation-entry] > :is(header, aside, main, footer) {
   text-align: center;
 }
 
-.opening-mark {
-  display: block;
-  width: clamp(148px, 32vmin, 260px);
-  height: auto;
-  mask-image: linear-gradient(90deg, transparent, black 11%, black 89%, transparent),
-    linear-gradient(transparent, black 9%, black 91%, transparent);
-  mask-composite: intersect;
+.opening-content .opening-brand {
+  margin-bottom: 5px;
+  color: #a8e8fb;
+  font-size: 1.04rem;
+  letter-spacing: .11em;
 }
 
 .opening-content h1 {
