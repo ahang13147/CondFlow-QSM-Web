@@ -2,11 +2,11 @@
 
 **Abdominal quantitative susceptibility mapping from multi-echo MRI**
 
-CondFlow QSM reconstructs a whole-abdomen susceptibility map from paired magnitude and phase NIfTI volumes. Users can check acquisition metadata in the browser, choose a reconstruction model, and download a three-dimensional `qsm.nii` in the original image space. Susceptibility is reported in parts per million (ppm). The workstation is intended for research use.
+CondFlow QSM reconstructs a whole-abdomen susceptibility map from paired magnitude and phase NIfTI volumes. Use the online workstation or desktop app to review acquisition parameters, choose a model, and produce a three-dimensional `qsm.nii` in the original image space. Susceptibility is reported in parts per million (ppm). The workstation is intended for research use.
 
-**[Open the project site](https://ahang13147.github.io/CondFlow-QSM-Web/)** · **[Sign in to the workstation](https://desktop-vgno2o1-1.tail9508d8.ts.net/login)** · **[简体中文](README.zh-CN.md)**
+**[Open the project site](https://ahang13147.github.io/CondFlow-QSM-Web/)** · **[Sign in to the workstation](https://desktop-vgno2o1-1.tail9508d8.ts.net/login)** · **[Download desktop](https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0)** · **[简体中文](README.zh-CN.md)**
 
-[Quick start](#quick-start) · [Input and scan parameters](#input-and-scan-parameters) · [Demo](#demo) · [Reconstruction method](#reconstruction-method) · [Measured runtime](#measured-runtime) · [Troubleshooting](#troubleshooting)
+[Online quick start](#quick-start) · [Desktop reconstruction](#desktop-reconstruction) · [Desktop or online](#desktop-or-online) · [Input and scan parameters](#input-and-scan-parameters) · [Demo](#demo) · [Reconstruction method](#reconstruction-method) · [Measured runtime](#measured-runtime) · [Troubleshooting](#troubleshooting)
 
 ![Workstation screen showing magnitude, phase and acquisition metadata upload, reconstruction model selection, and a matched-window phantom preview.](docs/workbench.png)
 
@@ -19,6 +19,35 @@ CondFlow QSM reconstructs a whole-abdomen susceptibility map from paired magnitu
 5. **Open the result.** The task details show upload, queue, preprocessing, inversion and completion. Once the task reaches the server queue, you can close the browser and return later. Open the task in your results and download `qsm.nii`. In ITK-SNAP, load the original magnitude image and add the QSM as an overlay to compare anatomy in the same space.
 
 The results page shows the tasks for your account. Temporary images and intermediate files are normally cleared after about 24 hours. The retention option keeps the final QSM available until you delete the task. Deleting a task removes its record and any saved result.
+
+## Desktop reconstruction
+
+[Download the desktop apps](https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0) from GitHub Releases. Use your web workstation account in any edition.
+
+| Edition | Initial download | Open after extraction |
+| --- | ---: | --- |
+| [Windows x64 Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-Windows-x64-Lite.zip) | 49.2 MB | Double-click `CondFlow QSM.exe`. Use Microsoft Edge WebView2 and a compatible NVIDIA GPU and driver for CUDA 12.8. This edition includes RTX 50 series support. |
+| [Linux x64 Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-Linux-x64-Lite.tar.gz) | 49.4 MB | Run `./condflow-qsm` from the extracted folder in a graphical Linux session. Use a compatible NVIDIA GPU and driver for CUDA 12.8. |
+| [macOS Apple Silicon Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-macOS-AppleSilicon-Lite.zip) | 45.9 MB | Open `CondFlow QSM.app` in Finder. This is a CPU preview for Apple Silicon, with native Mac validation pending. |
+| [Windows x64 Full](https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0) | 4.01 GB in four parts | Download the four parts and the join helper. Open `CondFlow QSM.exe` after merging and extracting. Both models and the CUDA 12.4 runtime are included. For RTX 50 series, choose Windows Lite. |
+
+1. **Prepare the app.** Extract the whole folder. For Windows Full, place the four files ending in `.001` through `.004` and [the join helper](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/Join-CondFlow-QSM-Full.cmd) together. Double-click the helper to assemble and verify the ZIP, then extract it. Allow approximately 4.1 GB of additional space for the merged ZIP and 6 GB for extraction.
+2. **Open the app and sign in.** The Lite editions install their compute dependencies on first launch. The NVIDIA runtime on Windows and Linux can require several gigabytes. When you first run a model, Lite downloads about **344 MB** of shared segmentation weights plus **194 MB** for R1 or **83 MB** for D48.
+3. **Choose the inputs.** Use **Load phantom** for the bundled example, or select magnitude and phase NIfTIs from the same scan and import its MAT or Philips SIN file. Review the echo times, geometry and phase convention.
+4. **Add to the queue.** Choose R1 or D48 and a destination folder, then select **Add to queue**. The input form clears after submission and keeps your selected model and destination. Add another scan while reconstruction runs.
+5. **Import a batch.** Choose **Batch import**, then select a folder. Use one subfolder per scan with `mag.nii`, `phase.nii` and `params.mat`, or group files by a common prefix in a single folder, for example `A_mag.nii`, `A_phase.nii` and `A_params.mat`. Review the files and parameters shown before selecting which scans to queue. Use **Review as single scan** to resolve an incomplete group.
+6. **Track progress and open results.** The **Queue** page shows the live stage, elapsed time and estimated time left when enough timing data is available. Keep the application open and the input files in place while jobs run. Open each `qsm.nii` from **Queue** or **My results**. Susceptibility is in ppm on the input image grid.
+
+All desktop editions verify the account online. The desktop app processes images and saves the output on your computer.
+
+## Desktop or online
+
+| | Desktop app | Online workstation |
+| --- | --- | --- |
+| Setup and hardware | Requires local storage and compute resources. Windows and Linux use a compatible NVIDIA GPU. The Apple Silicon preview uses the CPU. | Opens in a browser and runs on the lab GPU. The user's computer can be a standard office machine. |
+| Image handling | Magnitude, phase and QSM stay on your computer. | The input is uploaded to the lab service. The task and saved output are available through your account. |
+| Waiting time | The app runs queued scans one at a time and shows stage timing. The app must stay open to run the queue. Runtime depends on the local hardware and scan. | Time includes upload, the server queue and reconstruction. After the task enters the queue, you can close the browser and return later. |
+| Network and storage | Account checks and initial Lite downloads need a connection. You manage local storage, the GPU driver and updates. | Submission and retrieval require a connection to the workstation. Temporary files are normally cleared about 24 hours after reconstruction, and the retention option keeps the final QSM available. |
 
 ## Input and scan parameters
 
@@ -47,7 +76,7 @@ The workflow expects **axial abdominal data with 3–32 ascending, approximately
 
 ### Reconstruct a four-echo phantom
 
-Download the three files for the same **192 × 192 × 80 phantom** with **2 mm isotropic voxels**. Sign in to the workstation and place each file in its corresponding upload slot. The accompanying MAT file contains the acquisition parameters for this specific phantom.
+Download the three files for the same **192 × 192 × 80 phantom** with **2 mm isotropic voxels**. Sign in to the workstation and place each file in its corresponding upload slot. The accompanying MAT file contains the acquisition parameters for this specific phantom. In the desktop app, **Load phantom** selects the bundled example.
 
 | Input | Download |
 |---|---|
@@ -93,7 +122,7 @@ For the six-echo case, preprocessing and inversion took 314.3 s and 10.3 s for R
 
 These historical measurements start from the prepared local field and were collected using a dual RTX A6000 setup. Across historical whole-abdomen scans, field initialization, fitting and background removal took a median of 4.3 min for 240 × 240 × 40 volumes (36 cases, interquartile range 3.5–6.1 min) and 15.7 min for 480 × 480 × 40 volumes (13 cases, interquartile range 14.6–17.6 min). Segmentation and inversion are measured separately.
 
-On a local RTX 4070 Ti SUPER, a 240 × 240 × 40 six-echo non-fat-suppressed case took 3 min 24 s (R1) and 6 min 28 s (D48) for full processing. For sites with a provisioned local workstation, `start_workstation.cmd` opens the local instance.
+On a local RTX 4070 Ti SUPER, a 240 × 240 × 40 six-echo non-fat-suppressed case took 3 min 24 s (R1) and 6 min 28 s (D48) for full processing. The [desktop instructions](#desktop-reconstruction) cover the current distribution.
 
 </details>
 

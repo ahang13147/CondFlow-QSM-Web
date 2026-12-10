@@ -1,10 +1,10 @@
 # CondFlow QSM · 腹部磁化率重建工作站
 
-CondFlow QSM 将同次轴位腹部多回波 MRI 的幅度图和相位图重建为全腹部磁化率图。用户可以在浏览器核对扫描参数，选择快速蒸馏模型或多步教师模型，下载与输入影像同空间的三维 `qsm.nii`。磁化率单位为 ppm。工作站用于科研。
+CondFlow QSM 将同次轴位腹部多回波 MRI 的幅度图和相位图重建为全腹部磁化率图。可以通过在线工作站或桌面程序核对扫描参数、选择模型，获得与输入影像同空间的三维 `qsm.nii`。磁化率单位为 ppm。工作站用于科研。
 
-**[打开中文项目网站](https://ahang13147.github.io/CondFlow-QSM-Web/zh-CN.html)** · **[登录工作站](https://desktop-vgno2o1-1.tail9508d8.ts.net/login)** · **[English](README.md)**
+**[打开中文项目网站](https://ahang13147.github.io/CondFlow-QSM-Web/zh-CN.html)** · **[登录工作站](https://desktop-vgno2o1-1.tail9508d8.ts.net/login)** · **[下载桌面版](https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0)** · **[English](README.md)**
 
-[快速开始](#快速开始) · [输入与扫描参数](#输入与扫描参数) · [Demo](#demo) · [重建原理](#重建原理) · [运行时间](#运行时间) · [常见问题](#常见问题)
+[在线快速开始](#快速开始) · [本机重建](#本机重建) · [本机与在线对比](#本机版与在线版的比较) · [输入与扫描参数](#输入与扫描参数) · [Demo](#demo) · [重建原理](#重建原理) · [运行时间](#运行时间) · [常见问题](#常见问题)
 
 ![工作站的重建设置页面，包括幅度、相位、扫描参数和模型选项，右侧为数字体模同窗对照。](docs/workbench.png)
 
@@ -17,6 +17,35 @@ CondFlow QSM 将同次轴位腹部多回波 MRI 的幅度图和相位图重建�
 5. **取回结果。** 任务详情依次显示上传、排队、预处理、反演和完成。任务进入服务器队列后可关闭浏览器，下次登录在结果箱下载 `qsm.nii`。在 ITK-SNAP 打开原始幅度图，再将 QSM 作为叠加层加载，即可对照同一位置的解剖结构。
 
 结果箱按账号展示任务。临时影像和中间文件通常在约 24 小时后清理。勾选长期保存后，以后登录仍可从「我的结果箱」下载 qsm.nii。未勾选时，结果文件会在任务结束约 24 小时后自动清理。删除任务会同时删除记录与结果文件。
+
+## 本机重建
+
+从 [GitHub Releases](https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0) 下载桌面程序。四个版本都使用现有网页版账号。
+
+| 版本 | 首下载大小 | 解压后的启动方式 |
+| --- | ---: | --- |
+| [Windows x64 Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-Windows-x64-Lite.zip) | 49.2 MB | 双击 `CondFlow QSM.exe`。使用 Microsoft Edge WebView2、支持 CUDA 12.8 的 NVIDIA 显卡和驱动，适配 RTX 50 系列。 |
+| [Linux x64 Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-Linux-x64-Lite.tar.gz) | 49.4 MB | 在 Linux 图形桌面中，从解压目录运行 `./condflow-qsm`。使用支持 CUDA 12.8 的 NVIDIA 显卡和驱动。 |
+| [macOS Apple Silicon Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-macOS-AppleSilicon-Lite.zip) | 45.9 MB | 在 Finder 中打开 `CondFlow QSM.app`。面向 Apple 芯片的 CPU 预览版，Mac 实机安装待验证。 |
+| [Windows x64 完整版](https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0) | 4.01 GB，分四卷 | 下载四卷和合并工具，合并、解压后双击 `CondFlow QSM.exe`。内含两个模型及 CUDA 12.4 运行库。RTX 50 系列请选择 Windows Lite。 |
+
+1. **准备程序。** 完整解压下载包。Windows 完整版的 `.001` 至 `.004` 分卷与[合并工具](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/Join-CondFlow-QSM-Full.cmd)要放在同一个文件夹。双击工具生成并校验 ZIP，再解压。合并时预留约 4.1 GB，解压还需要约 6 GB。
+2. **打开程序并登录。** Lite 首次启动会安装所需的计算依赖。Windows 和 Linux 的 NVIDIA 运行库可能需要下载数 GB。首次运行模型时会准备约 **344 MB** 的共用分割权重，并额外下载 **194 MB** 的 R1 或 **83 MB** 的 D48 权重。
+3. **选择输入。** 可点「载入体模」体验。使用自己的数据时，分别选择同次采集的幅度图、相位图和 MAT 或 Philips SIN 参数文件，核对 TE、空间信息和相位约定。
+4. **加入队列。** 选 R1 或 D48，指定保存目录，点击「加入队列」。提交后自动清空本次影像和采集参数，保留模型与保存位置。上一例重建时可以继续添加下一例。
+5. **批量导入。** 选择包含多例的数据目录。可为每例建立子文件夹，放入 `mag.nii`、`phase.nii` 和 `params.mat`。也可用相同前缀配对同一目录中的文件，例如 `A_mag.nii`、`A_phase.nii` 和 `A_params.mat`。核对预览中的文件和参数，再勾选要处理的采集。无法自动配对的采集可点「单例核对」。
+6. **查看进度与结果。** 「任务队列」显示当前阶段、实际处理量和用时，有足够计时数据时显示预计剩余时间。队列处理期间请保持程序打开，并将待处理的源文件保留在原位置。可从「任务队列」或「我的结果箱」打开每例独立保存的 `qsm.nii`，输出保留原始网格，单位为 ppm。
+
+桌面版通过网络校验账号。影像处理和结果文件都在本机。
+
+## 本机版与在线版的比较
+
+| | 本机桌面版 | 在线工作站 |
+| --- | --- | --- |
+| 安装与硬件 | 需要本机存储和计算资源。Windows 和 Linux 使用兼容的 NVIDIA 显卡，Apple 芯片预览版使用 CPU。 | 浏览器即可使用，实验室显卡完成重建，普通办公电脑也能提交任务。 |
+| 影像与结果 | 幅度图、相位图和 QSM 结果存放在本机。 | 影像上传到实验室服务，任务和已保存的结果按账号查看。 |
+| 等待时间 | 在本机逐例运行，可同时提交后续采集并查看阶段用时。处理期间需保持程序打开，速度由本机硬件和扫描数据决定。 | 等待包括上传、排队和重建。进入服务器队列后可关闭浏览器，稍后再下载。 |
+| 网络与存储 | 登录校验和 Lite 首次下载需要联网。运行库、模型和结果占用本机磁盘，驱动和版本由本机管理。 | 提交和下载需连接工作站。临时文件通常在重建后约 24 小时清理，可选择保留最终 QSM。 |
 
 ## 输入与扫描参数
 
@@ -45,7 +74,7 @@ CondFlow QSM 将同次轴位腹部多回波 MRI 的幅度图和相位图重建�
 
 ### 上传四回波体模
 
-下载同一套 **192 × 192 × 80、2 mm 各向同性**体模的三个文件。登录工作站后，将每个文件放入对应上传框。这份 MAT 与该体模的采集设置配套。
+下载同一套 **192 × 192 × 80、2 mm 各向同性**体模的三个文件。登录工作站后，将每个文件放入对应上传框。这份 MAT 与该体模的采集设置配套。桌面程序可点击「载入体模」选择随包示例。
 
 | 输入 | 下载 |
 |---|---|
@@ -91,7 +120,7 @@ CondFlow QSM 将同次轴位腹部多回波 MRI 的幅度图和相位图重建�
 
 上表为双 RTX A6000 配置下从已准备好的局部场开始的历史计时。历史全腹部数据中，场图初始化、拟合与背景场去除用时中位数为 4.3 分钟（240 × 240 × 40，36 例，四分位区间 3.5–6.1 分钟）和 15.7 分钟（480 × 480 × 40，13 例，四分位区间 14.6–17.6 分钟）。分割与反演单独计时。
 
-本机 RTX 4070 Ti SUPER 处理一例 240 × 240 × 40 的六回波非抑脂数据，R1 全流程用时 3 分 24 秒，D48 用时 6 分 28 秒。已配置本机工作站的电脑可运行 `start_workstation.cmd` 打开本机入口。
+本机 RTX 4070 Ti SUPER 处理一例 240 × 240 × 40 的六回波非抑脂数据，R1 全流程用时 3 分 24 秒，D48 用时 6 分 28 秒。桌面版的下载和启动方法见[本机重建](#本机重建)。
 
 </details>
 

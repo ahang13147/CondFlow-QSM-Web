@@ -28,6 +28,7 @@
         <p>使用腹部多回波 MRI 重建三维磁化率图。可选择 D48 流匹配教师模型或速度更快的 R1 蒸馏模型。</p>
         <div class="actions">
           <a class="button" href="https://desktop-vgno2o1-1.tail9508d8.ts.net/login?lang=zh-CN">登录医生工作站</a>
+          <a href="#desktop">下载桌面版</a>
           <a href="#demo">体验 Demo</a>
         </div>
       </div>
@@ -47,6 +48,18 @@
       <div><h3>从扫描到 QSM</h3>
         <ol class="guide"><li><strong>登录</strong><p>使用课题组账号登录，从左侧选择「新建重建」。</p></li><li><strong>选择三份输入</strong><p>选择同一次采集的幅度图、相位图及扫描参数。可以使用医院原文件名。提交前确认采集参数。</p></li><li><strong>重建并下载</strong><p>选择 R1 或 D48 后开始重建。在「任务详情」查看进度，在「我的结果箱」下载 qsm.nii。</p></li></ol>
         <p class="note">输出为原始图像空间下的三维 NIfTI，磁化率单位为 ppm。提交前勾选「在结果箱长期保存最终 QSM 文件」，以后登录仍可下载 qsm.nii。删除任务时会一并删除结果文件。未勾选时，结果文件在任务结束约 24 小时后自动清理。</p>
+      </div>
+    </section>
+    <section id="desktop" class="section">
+      <h2>桌面版</h2>
+      <p>支持单例排队与批量导入，可在任务队列查看阶段进度、预计剩余时间和结果。</p>
+      <div>
+        <p>提供 Windows x64 轻量版和完整版、Linux x64 轻量版，以及 Apple 芯片 Mac 的 CPU 预览版。解压后使用现有网页工作站账号登录。</p>
+        <p class="links"><a class="button" href="https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0">从 GitHub Releases 下载</a><a href="https://github.com/ahang13147/CondFlow-QSM-Web/blob/main/README.zh-CN.md#本机重建">安装与使用说明</a></p>
+        <dl class="spec">
+          <div><dt>本机重建</dt><dd>影像和 QSM 留在本机。需要本机硬件、磁盘和首次配置，账号通过网络校验。</dd></div>
+          <div><dt>在线重建</dt><dd>浏览器即可使用实验室 GPU。等待时间包括上传和服务器排队。</dd></div>
+        </dl>
       </div>
     </section>
     <section id="protocol" class="section">

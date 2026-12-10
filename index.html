@@ -28,6 +28,7 @@
         <p>Reconstruct a three-dimensional susceptibility map from multi-echo abdominal MRI. Choose the D48 flow-matching teacher or the faster R1 distilled model.</p>
         <div class="actions">
           <a class="button" href="https://desktop-vgno2o1-1.tail9508d8.ts.net/login?lang=en">Sign in to the workstation</a>
+          <a href="#desktop">Download desktop</a>
           <a href="#demo">Try the demo</a>
         </div>
       </div>
@@ -47,6 +48,18 @@
       <div><h3>From scan to QSM</h3>
         <ol class="guide"><li><strong>Sign in</strong><p>Use your research group account and open New Reconstruction in the left sidebar.</p></li><li><strong>Add the three inputs</strong><p>Select magnitude, phase and scan parameters from the same acquisition. Keep your original filenames and confirm the acquisition settings.</p></li><li><strong>Reconstruct and download</strong><p>Choose R1 or D48 and start the task. Follow progress in Task Details and download qsm.nii from My Results.</p></li></ol>
         <p class="note">The output is a 3D NIfTI in the input image space, with susceptibility in ppm. Select the retention option before submitting if you want to keep the final QSM until you delete it. Temporary images are cleared about 24 hours after a task ends.</p>
+      </div>
+    </section>
+    <section id="desktop" class="section">
+      <h2>Desktop app</h2>
+      <p>Queue scans individually or as a batch. Follow each reconstruction stage and open its output from the local results history.</p>
+      <div>
+        <p>Download Windows x64 Lite or Full, Linux x64 Lite, or the Apple Silicon macOS CPU preview. Extract the package and sign in with your web workstation account.</p>
+        <p class="links"><a class="button" href="https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0">Download from GitHub Releases</a><a href="https://github.com/ahang13147/CondFlow-QSM-Web/blob/main/README.md#desktop-reconstruction">Installation guide</a></p>
+        <dl class="spec">
+          <div><dt>Desktop</dt><dd>Images and QSM stay on your computer. You need local hardware, disk space and first-time setup. Account verification uses the network.</dd></div>
+          <div><dt>Online</dt><dd>Open the workstation in a browser and use the lab GPU. Allow time for image upload and the server queue.</dd></div>
+        </dl>
       </div>
     </section>
     <section id="protocol" class="section">
