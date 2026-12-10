@@ -27,9 +27,9 @@ CondFlow QSM 将同次轴位腹部多回波 MRI 的幅度图和相位图重建�
 | [Windows x64 Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-Windows-x64-Lite.zip) | 49.2 MB | 双击 `CondFlow QSM.exe`。使用 Microsoft Edge WebView2、支持 CUDA 12.8 的 NVIDIA 显卡和驱动，适配 RTX 50 系列。 |
 | [Linux x64 Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-Linux-x64-Lite.tar.gz) | 49.4 MB | 在 Linux 图形桌面中，从解压目录运行 `./condflow-qsm`。使用支持 CUDA 12.8 的 NVIDIA 显卡和驱动。 |
 | [macOS Apple Silicon Lite](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/CondFlow-QSM-macOS-AppleSilicon-Lite.zip) | 45.9 MB | 在 Finder 中打开 `CondFlow QSM.app`。面向 Apple 芯片的 CPU 预览版，Mac 实机安装待验证。 |
-| [Windows x64 完整版](https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0) | 4.01 GB，分四卷 | 下载四卷和合并工具，合并、解压后双击 `CondFlow QSM.exe`。内含两个模型及 CUDA 12.4 运行库。RTX 50 系列请选择 Windows Lite。 |
+| [Windows x64 完整版](https://github.com/ahang13147/CondFlow-QSM-Web/releases/tag/desktop-v2.1.0) | 4.01 GB，分 15 卷 | 工具自动下载、校验并合并分卷，解压后双击 `CondFlow QSM.exe`。内含两个模型及 CUDA 12.4 运行库。RTX 50 系列请选择 Windows Lite。 |
 
-1. **准备程序。** 完整解压下载包。Windows 完整版的 `.001` 至 `.004` 分卷与[合并工具](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/Join-CondFlow-QSM-Full.cmd)要放在同一个文件夹。双击工具生成并校验 ZIP，再解压。合并时预留约 4.1 GB，解压还需要约 6 GB。
+1. **准备程序。** Lite 直接完整解压。Windows 完整版请将[下载合并工具](https://github.com/ahang13147/CondFlow-QSM-Web/releases/download/desktop-v2.1.0/Join-CondFlow-QSM-Full.cmd)保存到约有 14 GB 可用空间的文件夹。双击后自动下载并校验 15 个分卷，再合并成 ZIP。下载中断后可以重新打开工具继续。生成 ZIP 后完整解压，再启动程序。
 2. **打开程序并登录。** Lite 首次启动会安装所需的计算依赖。Windows 和 Linux 的 NVIDIA 运行库可能需要下载数 GB。首次运行模型时会准备约 **344 MB** 的共用分割权重，并额外下载 **194 MB** 的 R1 或 **83 MB** 的 D48 权重。
 3. **选择输入。** 可点「载入体模」体验。使用自己的数据时，分别选择同次采集的幅度图、相位图和 MAT 或 Philips SIN 参数文件，核对 TE、空间信息和相位约定。
 4. **加入队列。** 选 R1 或 D48，指定保存目录，点击「加入队列」。提交后自动清空本次影像和采集参数，保留模型与保存位置。上一例重建时可以继续添加下一例。
